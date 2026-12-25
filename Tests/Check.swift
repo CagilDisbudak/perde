@@ -46,6 +46,7 @@ func require(_ ok: Bool, _ reason: String) throws {
                 print("PASS signed test feed, automatic check, badge and manual update prompt")
                 exit(0)
             }
+            try await performance(studio, root: root)
             try await picture(studio, at: folder)
             try await menuTest(studio, at: folder)
             guard !CommandLine.arguments.contains("--ui") else { exit(0) }
@@ -57,6 +58,71 @@ func require(_ ok: Bool, _ reason: String) throws {
             exit(1)
         }
     }
+    @MainActor static func performance(_ studio: Studio, root: URL) async throws {
+        let app = Backdrop(root: root)
+        let original = DesktopImage(url: Movie.demos[2].poster, scaling: 3, clip: true, rgb: [1, 0.5, 0.1])
+        var current = original
+        var installs = 0
+        func switchTo(_ owner: Backdrop, _ movie: Movie?) throws {
+            try owner.update(id: "screen", movie: movie, scale: .fit, read: { current }) {
+                installs += 1
+                current = $0
+            }
+        }
+        try switchTo(app, Movie.demos[0])
+        let frame = current.url
+        try require(try Data(contentsOf: frame) == Data(contentsOf: Movie.demos[0].poster), "Wrong frame")
+        try switchTo(app, Movie.demos[0])
+        try require(installs == 1 && current.clip == false, "Repeated background change")
+        try switchTo(app, Movie.demos[1])
+        try require(current.url != frame, "Video change did not change frame")
+        let reopened = Backdrop(root: root)
+        try switchTo(reopened, nil)
+        try require(current == original, "Failed to recover previous wallpaper after restart")
+        try switchTo(reopened, Movie.demos[0])
+        current = DesktopImage(url: Movie.demos[3].poster)
+        let replacement = current
+        try switchTo(reopened, Movie.demos[1])
+        try switchTo(reopened, nil)
+        try require(current == replacement, "User wallpaper overwritten")
+        try app.update(id: "no-image", movie: Movie.demos[0], scale: .fill, read: { nil }) { _ in
+            throw PerdeError("Overwrote unknown wallpaper")
+        }
+        print("PASS isolated frame, video switch, recovery, user override, unavailable original")
+
+        let rotation = RotationClock()
+        var count = 0
+        func play(_ playing: Bool) {
+            rotation.update(id: "demo", interval: 0.4, playing: playing) { count += 1 }
+        }
+        rotation.update(id: "demo", interval: 0, playing: true) { count += 1 }
+        try require(!rotation.scheduled, "Timer scheduled when disabled")
+        play(true)
+        try await Task.sleep(nanoseconds: 180_000_000)
+        play(false)
+        try await Task.sleep(nanoseconds: 420_000_000)
+        try require(!rotation.scheduled && count == 0, "Timer fired while paused")
+        play(true)
+        try await Task.sleep(nanoseconds: 325_000_000)
+        try require(count == 1 && rotation.scheduled, "Resume did not keep remaining time")
+        rotation.stop()
+        try require(!rotation.scheduled, "Shutdown")
+        let originalPrefs = studio.prefs
+        try require(originalPrefs.usesTransitionFrame, "Missing migration default")
+        try originalPrefs.write()
+        for i in 1...240 { studio.prefs.dim = Double(i) / 300 }
+        try require(try Preferences.read().dim == originalPrefs.dim, "Unexpected write during drag")
+        try await Task.sleep(nanoseconds: 360_000_000)
+        try require(try Preferences.read().dim == 0.8, "Lost debounced settings")
+        studio.prefs.volume = 0.6
+        studio.shutdown()
+        try require(try Preferences.read().volume == 0.6, "Lost final settings at shutdown")
+        studio.prefs = originalPrefs
+        studio.prefs.usesTransitionFrame = false
+        try require(try !Preferences.read().usesTransitionFrame, "Frame toggle")
+        studio.prefs = originalPrefs
+        print("PASS rotation disabled, pause/resume, coalesced save and shutdown flush")
+    }
     @MainActor static func menuTest(_ studio: Studio, at folder: URL) async throws {
         let controller = Coordinator()
         controller.start(studio)
@@ -66,7 +132,20 @@ func require(_ ok: Bool, _ reason: String) throws {
         else {
             throw PerdeError("No status item")
         }
-        try require(controller.main == nil && button.image != nil, "Unexpected initial window")
+        try require(controller.main == nil && button.image?.isTemplate == true, "Unexpected initial window or icon")
+        let icon = button.image!
+        let preview = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 190, pixelsHigh: 170, bitsPerSample: 8,
+            samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: preview)
+        NSColor.white.setFill()
+        NSRect(x: 0, y: 0, width: 190, height: 170).fill()
+        icon.draw(in: NSRect(x: 0, y: 0, width: 190, height: 170))
+        NSGraphicsContext.restoreGraphicsState()
+        try preview.representation(using: .png, properties: [:])!.write(to: folder.appendingPathComponent("status.png"))
+        controller.updateStatus("2.0")
+        try require(button.toolTip?.contains("2.0") == true, "Update reminder")
+        controller.updateStatus(nil)
         try await Task.sleep(nanoseconds: 420_000_000)
         try require(controller.status.isVisible && button.window?.isVisible == true, "Status item missing")
         button.performClick(nil)
@@ -257,6 +336,8 @@ func require(_ ok: Bool, _ reason: String) throws {
         let background = BackgroundWindow(screen: screen)
         try require(
             !background.isVisible && background.ignoresMouseEvents && !background.canBecomeKey
+                && background.collectionBehavior.contains([.canJoinAllSpaces, .fullScreenAuxiliary])
+                && !background.canHide && !background.hidesOnDeactivate
                 && background.level.rawValue > Int(CGWindowLevelForKey(.desktopWindow))
                 && background.level.rawValue < Int(CGWindowLevelForKey(.desktopIconWindow)), "Wrong window level")
         let film = background.film

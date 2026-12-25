@@ -114,8 +114,9 @@ import SwiftUI
     }
     func updateStatus(_ version: String?) {
         let title = version.map { "Perde \($0) hazır" } ?? "Perde • Hızlı ayarlar"
-        let symbol = version == nil ? "play.rectangle" : "arrow.down.circle.fill"
-        status.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
+        status.button?.image = version == nil ? MenuIcon.sunset()
+            : NSImage(systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: title)
+        status.button?.setAccessibilityLabel(title)
         status.button?.image?.isTemplate = true
         status.button?.toolTip = title
     }

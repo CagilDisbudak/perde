@@ -1,70 +1,107 @@
 import AppKit
 
+// Perde, sunset. Draw each representation directly in sRGB.
 let dest = URL(fileURLWithPath: CommandLine.arguments[1])
 try FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
-func color(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor {
-    CGColor(srgbRed: r, green: g, blue: b, alpha: a)
+let rgb = CGColorSpace(name: CGColorSpace.sRGB)!
+func ink(_ value: Int, _ alpha: CGFloat = 1) -> CGColor {
+    CGColor(srgbRed: CGFloat(value >> 16) / 255, green: CGFloat(value >> 8 & 255) / 255,
+            blue: CGFloat(value & 255) / 255, alpha: alpha)
+}
+func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+
+func draw(_ size: Int) -> Data {
+    let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: size * 4,
+                        space: rgb, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    let scale = CGFloat(size) / 1024
+    ctx.scaleBy(x: scale, y: scale)
+    ctx.translateBy(x: 0, y: 1024)
+    ctx.scaleBy(x: 1, y: -1)
+    func gradient(_ colors: [CGColor], _ a: CGPoint, _ b: CGPoint) {
+        ctx.drawLinearGradient(CGGradient(colorsSpace: rgb, colors: colors as CFArray, locations: nil)!,
+            start: a, end: b, options: [.drawsAfterEndLocation, .drawsBeforeStartLocation])
+    }
+    func glow(_ color: Int, _ opacity: CGFloat, _ center: CGPoint, _ radius: CGFloat) {
+        let colors = [ink(color, opacity), ink(color, 0)]
+        ctx.drawRadialGradient(CGGradient(colorsSpace: rgb, colors: colors as CFArray, locations: nil)!,
+            startCenter: center, startRadius: 0, endCenter: center, endRadius: radius, options: [])
+    }
+    let tile = CGMutablePath()
+    tile.move(to: point(367, 100))
+    tile.addLine(to: point(657, 100))
+    tile.addCurve(to: point(924, 367), control1: point(856, 100), control2: point(924, 168))
+    tile.addLine(to: point(924, 657))
+    tile.addCurve(to: point(657, 924), control1: point(924, 856), control2: point(856, 924))
+    tile.addLine(to: point(367, 924))
+    tile.addCurve(to: point(100, 657), control1: point(168, 924), control2: point(100, 856))
+    tile.addLine(to: point(100, 367))
+    tile.addCurve(to: point(367, 100), control1: point(100, 168), control2: point(168, 100))
+    tile.closeSubpath()
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -13 * scale), blur: 19 * scale, color: ink(0x13072C, 0.38))
+    ctx.addPath(tile)
+    ctx.fillPath()
+    ctx.restoreGState()
+    ctx.addPath(tile)
+    ctx.clip()
+    gradient([ink(0x4C28B0), ink(0xAF46C4), ink(0xFF6B85), ink(0xFFD56F)], point(340, 60), point(537, 556))
+    glow(0xFF813A, 0.84, point(860, 340), 490)
+    glow(0xFFE479, 1, point(583, 456), 303)
+    glow(0xFFCCE2, 0.4, point(250, 100), 395)
+
+    let sun = CGRect(x: 435, y: 262, width: 292, height: 292)
+    ctx.saveGState()
+    ctx.addEllipse(in: sun)
+    ctx.clip()
+    gradient([ink(0xFFFFFF), ink(0xFFF8D2), ink(0xFFDB77)], point(530, 293), point(580, 543))
+    ctx.restoreGState()
+
+    // Each ridge gets a narrow rim of reflected light.
+    func ridge(_ start: CGFloat, _ curves: [[CGFloat]], _ colors: [Int], _ a: CGPoint, _ b: CGPoint,
+               _ highlight: Int) {
+        let path = CGMutablePath()
+        path.move(to: point(45, start))
+        for c in curves {
+            path.addCurve(to: point(c[4], c[5]), control1: point(c[0], c[1]), control2: point(c[2], c[3]))
+        }
+        path.addLine(to: point(975, 980))
+        path.addLine(to: point(45, 980))
+        path.closeSubpath()
+        ctx.saveGState()
+        ctx.addPath(path)
+        ctx.clip()
+        gradient(colors.map { ink($0) }, a, b)
+        ctx.setShadow(offset: .zero, blur: 27 * scale, color: ink(highlight, 0.95))
+        ctx.setStrokeColor(ink(highlight, 0.65))
+        ctx.addPath(path)
+        ctx.setLineWidth(7)
+        ctx.strokePath()
+        ctx.restoreGState()
+    }
+    ridge(470, [[355, 635, 615, 388, 975, 431]],
+          [0xFFA036, 0xF93C63, 0xCA3592], point(702, 427), point(763, 633), 0xFFDA80)
+    ridge(318, [[370, 311, 453, 643, 975, 563]],
+          [0xFFAF9B, 0xF1357C, 0x9223A7, 0x5B1684], point(90, 327), point(411, 672), 0xFFF0CF)
+    ridge(730, [[512, 723, 601, 494, 975, 486]],
+          [0xFF808A, 0xF0286E, 0x8A1FA0, 0x451185], point(856, 480), point(955, 806), 0xFFCE98)
+    ridge(428, [[314, 438, 399, 648, 688, 668], [822, 682, 909, 627, 975, 602]],
+          [0xF490FF, 0xA242E7, 0x5627BD, 0x26096B], point(110, 442), point(357, 812), 0xFFDAFF)
+    ridge(793, [[499, 780, 698, 524, 975, 571]],
+          [0xFD79CC, 0x922BE1, 0x4321AB, 0x200951], point(834, 542), point(916, 879), 0xFFB6C7)
+    ridge(553, [[388, 606, 450, 915, 975, 743]],
+          [0x8391FF, 0x5850F4, 0x3222AE, 0x120939], point(106, 569), point(345, 934), 0xCAB5FF)
+    ridge(929, [[413, 911, 759, 612, 975, 673]],
+          [0x8C7CFF, 0x4A33DB, 0x211075, 0x0F093B], point(794, 655), point(897, 916), 0xE8ADFF)
+    glow(0x4280FF, 0.48, point(122, 748), 264)
+    ctx.addPath(tile)
+    ctx.setLineWidth(10)
+    ctx.setStrokeColor(ink(0xFFFFFF, 0.30))
+    ctx.strokePath()
+    return NSBitmapImageRep(cgImage: ctx.makeImage()!).representation(using: .png, properties: [:])!
 }
 for n in [16, 32, 128, 256, 512] {
     for scale in [1, 2] {
-        let w = n * scale
-        let ctx = CGContext(
-            data: nil, width: w, height: w, bitsPerComponent: 8, bytesPerRow: w * 4,
-            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        )!
-        ctx.scaleBy(x: CGFloat(w) / 1024, y: CGFloat(w) / 1024)
-        let box = CGRect(x: 94, y: 94, width: 836, height: 836)
-        let mask = CGPath(roundedRect: box, cornerWidth: 191, cornerHeight: 191, transform: nil)
-        ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: -16), blur: 23, color: color(0, 0, 0, 0.34))
-        ctx.addPath(mask)
-        ctx.fillPath()
-        ctx.restoreGState()
-        ctx.addPath(mask)
-        ctx.clip()
-        func gradient(_ col: [CGColor], _ a: CGPoint, _ b: CGPoint) {
-            ctx.drawLinearGradient(
-                CGGradient(
-                    colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: col as CFArray, locations: nil)!,
-                start: a, end: b, options: [.drawsAfterEndLocation, .drawsBeforeStartLocation])
-        }
-        gradient(
-            [color(.init(0.07), 0.10, 0.31), color(0.13, 0.33, 0.74), color(0.18, 0.99, 0.91)],
-            CGPoint(x: 570, y: 955), CGPoint(x: 180, y: 190))
-        for i in 0...2 {
-            ctx.saveGState()
-            let y = CGFloat(500 - i * 130)
-            ctx.move(to: CGPoint(x: 60, y: y + 55))
-            ctx.addCurve(
-                to: CGPoint(x: 944, y: y + 224), control1: CGPoint(x: 625, y: y - 310),
-                control2: CGPoint(x: 640, y: y + 178))
-            ctx.addLine(to: CGPoint(x: 950, y: 0))
-            ctx.addLine(to: .zero)
-            ctx.closePath()
-            ctx.clip()
-            let hues = [
-                [color(0.47, 1, 0.94), color(0.03, 0.58, 0.88), color(0.14, 0.16, 0.58)],
-                [color(0.27, 0.93, 1), color(0.19, 0.34, 0.91), color(0.39, 0.15, 0.8)],
-                [color(0.5, 0.68, 1), color(0.27, 0.17, 0.79), color(0.07, 0.07, 0.34)],
-            ]
-            gradient(hues[i], CGPoint(x: 706, y: y + 235), CGPoint(x: 836, y: 60))
-            ctx.restoreGState()
-        }
-        ctx.addPath(mask)
-        ctx.setStrokeColor(color(1, 1, 1, 0.25))
-        ctx.setLineWidth(11)
-        ctx.strokePath()
-        ctx.move(to: CGPoint(x: 393, y: 695))
-        ctx.addQuadCurve(to: CGPoint(x: 451, y: 726), control: CGPoint(x: 395, y: 755))
-        ctx.addLine(to: CGPoint(x: 698, y: 575))
-        ctx.addQuadCurve(to: CGPoint(x: 698, y: 503), control: CGPoint(x: 753, y: 541))
-        ctx.addLine(to: CGPoint(x: 451, y: 353))
-        ctx.addQuadCurve(to: CGPoint(x: 393, y: 390), control: CGPoint(x: 393, y: 321))
-        ctx.closePath()
-        ctx.setShadow(offset: CGSize(width: 0, height: -18), blur: 48, color: color(0.01, 0.09, 0.38, 0.46))
-        ctx.setFillColor(color(1, 1, 1, 0.97))
-        ctx.fillPath()
-        let png = NSBitmapImageRep(cgImage: ctx.makeImage()!).representation(using: .png, properties: [:])!
-        try png.write(to: dest.appendingPathComponent("icon_\(n)x\(n)" + (scale == 2 ? "@2x" : "") + ".png"))
+        let name = "icon_\(n)x\(n)" + (scale == 2 ? "@2x" : "") + ".png"
+        try draw(n * scale).write(to: dest.appendingPathComponent(name))
     }
 }

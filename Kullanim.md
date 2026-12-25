@@ -2,7 +2,7 @@
 
 ## Üst menü çubuğundan başla
 
-Perde.app’i açınca yalnızca üst menü çubuğunda bir oynatma simgesi belirir. Dock’ta simge veya otomatik açılan bir kitaplık penceresi yoktur. Eski bir sürümden elle geçiyorsan önce Perde’den çık. Ayarların ve kitaplığın korunur.
+Perde.app’i açınca yalnızca üst menü çubuğunda bir gün batımı simgesi belirir. Dock’ta simge veya otomatik açılan bir kitaplık penceresi yoktur. Eski bir sürümden elle geçiyorsan önce Perde’den çık. Ayarların ve kitaplığın korunur.
 
 - **Sol tık** hızlı paneli açar. Tekrar tıklayarak veya panelin dışına tıklayarak kapatabilirsin.
 - **Video adına tıkla** ve listeden bir video seç. Video doğrudan masaüstüne uygulanır. Ortadaki oynat düğmesi seçili videoyu başlatır veya duraklatır. Kare düğme masaüstü videosunu kapatır.
@@ -14,19 +14,27 @@ Perde.app’i açınca yalnızca üst menü çubuğunda bir oynatma simgesi beli
 
 ## Güncellemeler
 
-1.0 ve 1.1 sürümleri için 1.2.0’ı bir kez elle yükle. ZIP’i açıp **Perde.app** dosyasını Uygulamalar klasörüne taşı ve oradan başlat.
+1.0 ve 1.1 sürümleri için güncel sürümü bir kez elle yükle. ZIP’i açıp **Perde.app** dosyasını Uygulamalar klasörüne taşı ve oradan başlat.
 
-- Perde ilk açılışta ve çalışırken yaklaşık günde bir kez GitHub’daki imzalı sürüm listesini denetler. Yeni sürüm varsa menü çubuğundaki oynatma simgesi aşağı oka dönüşür.
+- Perde ilk açılışta ve çalışırken yaklaşık günde bir kez GitHub’daki imzalı sürüm listesini denetler. Yeni sürüm varsa menü çubuğundaki gün batımı simgesi aşağı oka dönüşür.
 - Hızlı paneldeki **daire içindeki aşağı oka** tıkla. Alternatif olarak menü çubuğu simgesine sağ tıkla veya **Ayarlar → Güncellemeler** bölümünü aç.
 - Sürüm notlarını okuyup **Yükle**’ye tıkla. İndirme ve doğrulama bitince **Yükle ve Yeniden Başlat**’ı seç. Yalnızca Perde yeniden başlar.
 - **Güncellemeleri otomatik denetle** seçeneğini kapatsan bile **Şimdi denetle** çalışır. Kontrol için internet gerekir. Videoların GitHub’a gönderilmez.
+
+## Tam ekran geçişleri
+
+**Masaüstü → Tam ekran geçişi** varsayılan olarak açıktır. macOS tam ekran bir uygulamaya geçerken video penceresini kısa süreliğine gizleyebilir. Perde, o anda eski duvar kâğıdının görünmesini azaltmak için seçili ekrandaki sistem arka planına videonun önizleme karesini yerleştirir. Bu sabit kare, o sırada oynayan kareden farklı olabilir.
+
+**Duraklat** geçiş karesini korur. **Masaüstü → Kapat**, geçiş seçeneğini kapatmak veya Perde’den çıkmak, Perde’nin karesi hâlâ seçiliyse önceki resmi ve yerleşimi geri getirir. Elle başka bir arka plan seçersen Perde bu seçimi değiştirmez. Bir kesinti olursa önceki resmin yolu ve yerleşimi Perde’nin uygulama destek klasöründeki `Gecis/ekranlar.json` dosyasında kalır. Perde’yi yeniden açıp masaüstü videosunu kapatabilirsin.
+
+macOS önceki resmin dosyasını bildirmezse Perde sistem arka planını değiştirmez. Dinamik duvar kâğıtları, fotoğraf sıralamaları ve farklı Masaüstü alanlarında sonuç değişebilir. Bu düzenlerin tüm özellikleri tek bir resimden geri yüklenemeyebilir. Bu durumda geçiş seçeneğini kapatabilirsin.
 
 ## Masaüstü
 
 - **Masaüstü** bölümünde tüm ekranları veya tek bir ekranı seç. Videoyu doldurabilir, sığdırabilir veya esnetebilirsin. Hızı, karartmayı ve ses düzeyini buradan değiştir. İlk açılışta ses kapalıdır. Önizleme her zaman sessizdir.
 - **Otomatik geçiş** için bir süre belirle. Sıralı veya karışık oynatmayı seçebilirsin. Kalp simgesini kullanarak oluşturduğun favorileri ayrı bir oynatma listesi olarak kullanabilirsin.
 - Sağ üstteki dişli simgesinden ulaşacağın **Ayarlar** bölümünden pilde, düşük güç modunda veya masaüstü görünmüyorken oynatmayı duraklat. Oturum açıldığında otomatik başlatmayı kullanmak istiyorsan önce Perde.app’i Uygulamalar klasörüne taşı.
-- Pencereyi kapatınca masaüstü oynatımı sürer. Menü çubuğundaki oynatma simgesinden uygulamayı yeniden açabilirsin. **Masaüstü → Kapat** ile görüntüyü kaldırabilir, **⌘ Q** ile Perde’den çıkabilirsin. Daha önce seçtiğin macOS duvar kâğıdı görünür. Perde’yi yeniden açtığında etkin masaüstü seçimi hatırlanır.
+- Pencereyi kapatınca masaüstü oynatımı sürer. Menü çubuğundaki gün batımı simgesinden uygulamayı yeniden açabilirsin. **Masaüstü → Kapat** ile görüntüyü kaldırabilir, **⌘ Q** ile Perde’den çıkabilirsin. Daha önce seçtiğin macOS duvar kâğıdı görünür. Perde’yi yeniden açtığında etkin masaüstü seçimi hatırlanır.
 
 | Kısayol | İşlem |
 | --- | --- |

@@ -35,8 +35,25 @@ enum Page: String, CaseIterable, Identifiable {
     @Published var visible = false
     @Published var prefs: Preferences {
         didSet {
+            guard prefs != oldValue else { return }
+            var adjusted = oldValue
+            adjusted.dim = prefs.dim
+            adjusted.volume = prefs.volume
+            if adjusted == prefs {
+                engine.adjustLevels(dim: prefs.dim, volume: prefs.volume)
+                scheduleSave()
+                return
+            }
             save()
-            apply()
+            if prefs.active != oldValue.active || prefs.screen != oldValue.screen
+                || prefs.paused != oldValue.paused || prefs.rate != oldValue.rate
+                || prefs.scale != oldValue.scale || prefs.pauseBattery != oldValue.pauseBattery
+                || prefs.lowPower != oldValue.lowPower || prefs.pauseHidden != oldValue.pauseHidden
+                || prefs.dim != oldValue.dim || prefs.volume != oldValue.volume
+                || prefs.rotate != oldValue.rotate || prefs.custom != oldValue.custom
+                || prefs.usesTransitionFrame != oldValue.usesTransitionFrame {
+                apply()
+            }
         }
     }
     @Published var message: String?
@@ -52,10 +69,9 @@ enum Page: String, CaseIterable, Identifiable {
     let updates = Updates()
     let engine = Desktop()
     let catalog: Catalog
-    private var ticker: Timer?
-    private var delayRemaining: TimeInterval = 0
-    private var lastPlan = ""
-    private var lastTick = Date()
+    private let backdrop: Backdrop?
+    private var pendingSave: Timer?
+    private let rotation = RotationClock()
     private var work: Task<Void, Never>?
     private var persist = true
     let testing: Bool
@@ -64,6 +80,7 @@ enum Page: String, CaseIterable, Identifiable {
         testing = testRoot != nil
         catalog = Catalog(testRoot: testRoot)
         if let testRoot { Storage.root = testRoot.appendingPathComponent("Perde") }
+        backdrop = testing ? nil : Backdrop(root: Storage.root)
         prefs = Preferences()
         do { prefs = try Preferences.read() } catch {
             persist = false
@@ -74,8 +91,11 @@ enum Page: String, CaseIterable, Identifiable {
         loadCatalog()
     }
     var movies: [Movie] { prefs.custom + Movie.demos }
-    var selected: Movie { movies.first { $0.id == prefs.selected } ?? Movie.demos[0] }
-    var active: Movie? { movies.first { $0.id == prefs.active } }
+    private func movie(id: String) -> Movie? {
+        Movie.demos.first { $0.id == id } ?? prefs.custom.first { $0.id == id }
+    }
+    var selected: Movie { movie(id: prefs.selected) ?? Movie.demos[0] }
+    var active: Movie? { prefs.active.flatMap { movie(id: $0) } }
     var filtered: [Movie] {
         movies.filter { m in
             (page != .hearts || prefs.favorites.contains(m.id)) && (page != .mine || !m.included)
@@ -86,7 +106,11 @@ enum Page: String, CaseIterable, Identifiable {
         }
     }
     var current: Movie {
-        if page.collection { return filtered.first { $0.id == prefs.selected } ?? filtered.first ?? selected }
+        if page.collection {
+            if page == .library && query.isEmpty { return selected }
+            let list = filtered
+            return list.first { $0.id == prefs.selected } ?? list.first ?? selected
+        }
         if page == .desktop { return active ?? selected }
         return selected
     }
@@ -99,45 +123,58 @@ enum Page: String, CaseIterable, Identifiable {
         }
         engine.onEvent = { [weak self] in
             guard let self else { return }
-            self.screens = NSScreen.screens
-            self.sleeping = self.engine.sleeping
+            let screens = NSScreen.screens
+            if self.screens != screens { self.screens = screens }
+            if self.sleeping != self.engine.sleeping { self.sleeping = self.engine.sleeping }
             self.apply()
         }
         engine.observe()
         apply()
-        ticker = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.tick() }
-        }
-        ticker?.tolerance = 0.5
     }
-    func save() {
+    private func scheduleSave() {
+        guard persist else { return }
+        if let pendingSave {
+            pendingSave.fireDate = Date(timeIntervalSinceNow: 0.25)
+            return
+        }
+        let timer = Timer(timeInterval: 0.25, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.save() }
+        }
+        pendingSave = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+    private func save() {
+        pendingSave?.invalidate()
+        pendingSave = nil
         guard persist else { return }
         do { try prefs.write() } catch { message = "Ayarlar kaydedilemedi. \(error.localizedDescription)" }
     }
-    func tick() {
-        let now = Date()
-        defer { lastTick = now }
-        guard prefs.rotate > 0, isPlaying else { return }
-        delayRemaining -= min(4, now.timeIntervalSince(lastTick))
-        if delayRemaining <= 0 {
-            delayRemaining = Double(prefs.rotate) * 60
-            if let movie = prefs.next(after: prefs.active) { activate(movie) }
+    func apply() {
+        let movie = active
+        let reason: String?
+        if let movie, !FileManager.default.fileExists(atPath: movie.url.path) {
+            engine.stop()
+            reason = "Dosya bulunamadı"
+        } else {
+            reason = engine.sync(movie, prefs)
+        }
+        if pauseReason != reason { pauseReason = reason }
+        let frame = prefs.usesTransitionFrame && !engine.windows.isEmpty ? movie : nil
+        syncBackdrop(frame)
+        rotation.update(id: movie?.id, interval: Double(prefs.rotate) * 60, playing: reason == nil) {
+            [weak self] in
+            guard let self else { return }
+            if let next = self.prefs.next(after: self.prefs.active) { self.activate(next) }
         }
     }
-    func apply() {
-        let plan = "\(prefs.active ?? "")-\(prefs.rotate)"
-        if plan != lastPlan {
-            lastPlan = plan
-            delayRemaining = Double(prefs.rotate) * 60
-            lastTick = Date()
+    private func syncBackdrop(_ movie: Movie?) {
+        guard let backdrop else { return }
+        do {
+            try backdrop.sync(movie, screens: NSScreen.screens, selected: prefs.screen, scale: prefs.scale)
+        } catch {
+            let text = "Geçiş görüntüsü ayarlanamadı. " + error.localizedDescription
+            if message != text { message = text }
         }
-        if let active, !FileManager.default.fileExists(atPath: active.url.path) {
-            engine.stop()
-            pauseReason = "Dosya bulunamadı"
-            return
-        }
-        let reason = engine.sync(active, prefs)
-        if pauseReason != reason { pauseReason = reason }
     }
     func toast(_ info: String) {
         banner = info
@@ -214,7 +251,11 @@ enum Page: String, CaseIterable, Identifiable {
         do {
             guard persist else { throw PerdeError("Kitaplık şu anda salt okunur.") }
             try p.write()
+            pendingSave?.invalidate()
+            pendingSave = nil
+            persist = false
             prefs = p
+            persist = true
             for file in [movie.url, movie.poster] where FileManager.default.fileExists(atPath: file.path) {
                 try FileManager.default.removeItem(at: file)
             }
@@ -267,7 +308,9 @@ enum Page: String, CaseIterable, Identifiable {
     }
     func cancel() { work?.cancel() }
     func shutdown() {
-        ticker?.invalidate()
+        if pendingSave != nil { save() }
+        rotation.stop()
+        syncBackdrop(nil)
         cancel()
         engine.shutdown()
     }

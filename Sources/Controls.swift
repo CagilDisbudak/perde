@@ -91,6 +91,9 @@ struct DesktopControls: View {
                         ForEach(Scale.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }.pickerStyle(.segmented).frame(width: 245)
                 }
+                Setting("Tam ekran geçişi", "Geçişlerde videodan bir kare kullan. Masaüstü videosunu kapatınca önceki resim geri gelir.") {
+                    Toggle("Geçiş karesi", isOn: $app.prefs.usesTransitionFrame)
+                }
                 Setting("Oynatma hızı") {
                     Picker("Oynatma hızı", selection: $app.prefs.rate) {
                         ForEach([0.5, 0.75, 1.0, 1.25, 1.5, 2.0], id: \.self) { rate in
@@ -270,7 +273,7 @@ struct SetupControls: View {
                 Setting("Masaüstünü duraklat veya sürdür") { Text("⌘ P").foregroundStyle(Color.soft) }
                 Setting("Sonraki video") { Text("⌘ →").foregroundStyle(Color.soft) }
                 Text(
-                    "Üst menü çubuğundaki oynatma simgesine tıklayarak hızlı ayarları aç. Perde’den çıkmak için panelin güç düğmesini veya ⌘ Q kısayolunu kullan."
+                    "Üst menü çubuğundaki gün batımı simgesine tıklayarak hızlı ayarları aç. Perde’den çıkmak için panelin güç düğmesini veya ⌘ Q kısayolunu kullan."
                 ).foregroundStyle(Color.soft).font(.caption)
             }
         }

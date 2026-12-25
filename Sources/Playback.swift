@@ -11,6 +11,9 @@ import SwiftUI
     var failure: ((String) -> Void)?
     private var running = false
     private var speed = 1.0
+    private var gravity: Scale?
+    private var lastVolume: Float?
+    private var lastDim: Float = 0
     override func makeBackingLayer() -> CALayer { AVPlayerLayer() }
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -47,10 +50,11 @@ import SwiftUI
                 }
             }
         }
-        (layer as? AVPlayerLayer)?.videoGravity = scale.gravity
-        shade.opacity = Float(dim)
-        player.isMuted = volume <= 0
-        player.volume = Float(volume)
+        if gravity != scale {
+            gravity = scale
+            (layer as? AVPlayerLayer)?.videoGravity = scale.gravity
+        }
+        adjustLevels(dim: dim, volume: volume)
         if running != playing || rate != speed {
             running = playing
             speed = rate
@@ -58,7 +62,24 @@ import SwiftUI
             if playing { player.play() } else { player.pause() }
         }
     }
+    func adjustLevels(dim: Double, volume: Double) {
+        let amount = Float(dim)
+        let audio = Float(volume)
+        if amount != lastDim {
+            lastDim = amount
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            shade.opacity = amount
+            CATransaction.commit()
+        }
+        if audio != lastVolume {
+            if ((lastVolume ?? 0) > 0) != (audio > 0) { player.isMuted = audio <= 0 }
+            player.volume = audio
+            lastVolume = audio
+        }
+    }
     func stop() {
+        guard source != nil else { return }
         observer = nil
         player.pause()
         loop?.disableLooping()
@@ -111,7 +132,9 @@ final class BackgroundWindow: NSWindow {
         isOpaque = true
         backgroundColor = .black
         isExcludedFromWindowsMenu = true
-        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
+        canHide = false
+        hidesOnDeactivate = false
         animationBehavior = .none
         sharingType = .readOnly
         contentView = film
@@ -125,8 +148,10 @@ final class BackgroundWindow: NSWindow {
 }
 
 @MainActor final class Desktop {
+    private weak var audioWindow: BackgroundWindow?
     private(set) var windows: [String: BackgroundWindow] = [:]
-    private var observation: [NSObjectProtocol] = []
+    private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+    private var observesVisibility = false
     var onEvent: (() -> Void)?
     var onError: ((String) -> Void)?
     private(set) var asleep = false
@@ -140,52 +165,58 @@ final class BackgroundWindow: NSWindow {
         else { return false }
         return type as String == "Battery Power"
     }
+    private func observe(
+        _ center: NotificationCenter, name: Notification.Name,
+        handler: @escaping @Sendable (Notification) -> Void
+    ) {
+        observers.append((center, center.addObserver(forName: name, object: nil, queue: .main, using: handler)))
+    }
     func observe() {
         let space = NSWorkspace.shared.notificationCenter
         for name in [
             NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification,
+            NSWorkspace.activeSpaceDidChangeNotification,
             NSWorkspace.sessionDidBecomeActiveNotification, NSWorkspace.sessionDidResignActiveNotification,
         ] {
-            observation.append(
-                space.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                    MainActor.assumeIsolated {
-                        guard let self else { return }
-                        switch name {
-                        case NSWorkspace.screensDidSleepNotification: self.asleep = true
-                        case NSWorkspace.screensDidWakeNotification: self.asleep = false
-                        case NSWorkspace.sessionDidBecomeActiveNotification: self.inactive = false
-                        case NSWorkspace.sessionDidResignActiveNotification: self.inactive = true
-                        default: break
-                        }
-                        self.onEvent?()
+            observe(space, name: name) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    switch name {
+                    case NSWorkspace.screensDidSleepNotification: self.asleep = true
+                    case NSWorkspace.screensDidWakeNotification: self.asleep = false
+                    case NSWorkspace.sessionDidBecomeActiveNotification: self.inactive = false
+                    case NSWorkspace.sessionDidResignActiveNotification: self.inactive = true
+                    default: break
                     }
-                })
+                    self.onEvent?()
+                }
+            }
         }
         for name in [
             NSApplication.didChangeScreenParametersNotification,
             Notification.Name.NSProcessInfoPowerStateDidChange,
             NSWindow.didChangeOcclusionStateNotification,
         ] {
-            observation.append(
-                NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
-                    [weak self] note in
-                    if name == NSWindow.didChangeOcclusionStateNotification && !(note.object is BackgroundWindow)
-                    {
+            observe(.default, name: name) { [weak self] note in
+                if name == NSWindow.didChangeOcclusionStateNotification && !(note.object is BackgroundWindow)
+                {
+                    return
+                }
+                DispatchQueue.main.async {
+                    if name == NSWindow.didChangeOcclusionStateNotification && self?.observesVisibility != true {
                         return
                     }
-                    DispatchQueue.main.async { self?.onEvent?() }
-                })
+                    self?.onEvent?()
+                }
+            }
         }
         for (name, lock) in [("com.apple.screenIsLocked", true), ("com.apple.screenIsUnlocked", false)] {
-            observation.append(
-                DistributedNotificationCenter.default().addObserver(
-                    forName: .init(name), object: nil, queue: .main
-                ) { [weak self] _ in
-                    MainActor.assumeIsolated {
-                        self?.locked = lock
-                        self?.onEvent?()
-                    }
-                })
+            observe(DistributedNotificationCenter.default(), name: .init(name)) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.locked = lock
+                    self?.onEvent?()
+                }
+            }
         }
         powerSource = IOPSNotificationCreateRunLoopSource(
             { ptr in
@@ -195,12 +226,21 @@ final class BackgroundWindow: NSWindow {
             }, Unmanaged.passUnretained(self).toOpaque())?.takeRetainedValue()
         if let powerSource { CFRunLoopAddSource(CFRunLoopGetMain(), powerSource, .commonModes) }
     }
+    func adjustLevels(dim: Double, volume: Double) {
+        for window in windows.values {
+            window.film.adjustLevels(dim: dim, volume: window === audioWindow ? volume : 0)
+        }
+    }
     func stop() {
+        observesVisibility = false
+        audioWindow = nil
         windows.values.forEach { $0.dispose() }
         windows.removeAll()
     }
     func shutdown() {
         onEvent = nil
+        for (center, token) in observers { center.removeObserver(token) }
+        observers.removeAll()
         if let powerSource { CFRunLoopSourceInvalidate(powerSource) }
         stop()
     }
@@ -218,6 +258,8 @@ final class BackgroundWindow: NSWindow {
             stop()
             return nil
         }
+        observesVisibility = prefs.pauseHidden
+        audioWindow = nil
         let screens = NSScreen.screens.filter { prefs.screen == "all" || $0.code == prefs.screen }
         let ids = Set(screens.map(\.code))
         for id in Array(windows.keys) where !ids.contains(id) {
@@ -244,7 +286,10 @@ final class BackgroundWindow: NSWindow {
             window.film.configure(
                 movie.url, scale: prefs.scale, rate: prefs.rate, dim: prefs.dim,
                 volume: sound && play ? prefs.volume : 0, playing: play && reason == nil)
-            if play { sound = false }
+            if play && sound {
+                audioWindow = window
+                sound = false
+            }
         }
         return reason ?? (visible ? nil : "Masaüstü görünmüyor")
     }

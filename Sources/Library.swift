@@ -99,7 +99,7 @@ enum Scale: String, CaseIterable, Codable {
     }
 }
 
-struct Preferences: Codable {
+struct Preferences: Codable, Equatable {
     var custom: [Movie] = []
     var selected = "kuzey"
     var favorites: Set<String> = []
@@ -112,7 +112,13 @@ struct Preferences: Codable {
     var volume = 0.0
     var pauseBattery = false
     var lowPower = true
-    var pauseHidden = false
+    var pauseHidden = true
+    // Missing in settings written before 1.3.
+    var transitionFrame: Bool?
+    var usesTransitionFrame: Bool {
+        get { transitionFrame ?? true }
+        set { transitionFrame = newValue }
+    }
     var rotate = 0
     var shuffle = false
     var favoritesOnly = false

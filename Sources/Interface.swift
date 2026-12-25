@@ -37,13 +37,19 @@ struct Disc: View {
 }
 struct Poster: View {
     let movie: Movie
-    static let cache = NSCache<NSURL, NSImage>()
+    static let cache: NSCache<NSURL, NSImage> = {
+        let images = NSCache<NSURL, NSImage>()
+        images.countLimit = 24
+        images.totalCostLimit = 48 * 1024 * 1024
+        return images
+    }()
     private var picture: NSImage {
         let path = movie.poster as NSURL
         if let cached = Self.cache.object(forKey: path) { return cached }
         let image = NSImage(contentsOf: movie.poster) ?? NSImage()
-        Self.cache.countLimit = 24
-        Self.cache.setObject(image, forKey: path)
+        let bitmap = image.representations.first
+        let cost = (bitmap?.pixelsWide ?? 0) * (bitmap?.pixelsHigh ?? 0) * 4
+        Self.cache.setObject(image, forKey: path, cost: cost)
         return image
     }
     var body: some View {

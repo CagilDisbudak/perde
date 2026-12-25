@@ -2,19 +2,26 @@
 
 Perde, macOS masaüstünde videoları döngüde oynatan Türkçe bir uygulamadır. Kendi MP4, MOV ve M4V dosyalarını ekleyebilir veya dört hazır 1080p videodan birini seçebilirsin.
 
-**[Perde 1.2.0’ı indir · macOS (30 MB)](https://github.com/CagilDisbudak/perde/raw/refs/heads/main/Dagitim/Perde-Mac.zip)** · [SHA-256](Dagitim/SHA256SUMS.txt) · [Kullanım kılavuzu](Kullanim.md)
+**[Perde 1.3.0’ı indir · macOS (30 MB)](https://github.com/CagilDisbudak/perde/raw/refs/heads/main/Dagitim/Perde-Mac.zip)** · [SHA-256](Dagitim/SHA256SUMS.txt) · [Kullanım kılavuzu](Kullanim.md)
 
 Eski sürüm çalışıyorsa önce Perde’den çık. ZIP dosyasını açıp **Perde.app** dosyasını Uygulamalar klasörüne taşı. Uygulama yerel olarak imzalandı. Apple noter onayı bulunmadığından macOS açılışı engelleyebilir.
 
+## Perde 1.3
+
+- Uygulama ve menü çubuğu aynı gün batımı desenini kullanır.
+- **Masaüstü → Tam ekran geçişi** açıkken Perde, video penceresinin arkasına aynı videodan bir kare yerleştirir. Bu özellik varsayılan olarak açıktır ve sistem duvar kâğıdını geçici olarak değiştirir. Ayrıntılar için [kullanım kılavuzuna](Kullanim.md) bak.
+- Karartma ve ses değişiklikleri anında görünür. Perde sürgü hareketlerini tek kayıtta birleştirir. Otomatik geçiş kapalıysa veya video duraklatılmışsa geçiş zamanlayıcısı beklemez, tamamen durur.
+- Yeni kurulumlarda masaüstü tamamen örtüldüğünde video duraklar. Önceki sürümde kaydedilmiş seçimler korunur.
+
 ## Menü çubuğundan başla
 
-Perde açıldığında Dock’ta simge veya ekranda büyük bir pencere belirmez. Üst menü çubuğundaki **dikdörtgen içindeki oynatma simgesine** tıkla. Video adına tıklayarak başka bir video seçebilir, hız, ses, karartma, yerleşim ve otomatik geçişi ayarlayabilirsin. Sağ tık kısa komut menüsünü açar.
+Perde açıldığında Dock’ta simge veya ekranda büyük bir pencere belirmez. Üst menü çubuğundaki **gün batımı simgesine** tıkla. Video adına tıklayarak başka bir video seçebilir, hız, ses, karartma, yerleşim ve otomatik geçişi ayarlayabilirsin. Sağ tık kısa komut menüsünü açar.
 
 <img src="Media/Hizli-Ayarlar.png" width="346" alt="Perde hızlı ayarlar paneli">
 
 ## Uygulama içinden güncelleme
 
-1.0 veya 1.1 kullanıyorsan 1.2.0’ı bir kez elle kur. Bundan sonra Perde, çalışırken günde bir kez [GitHub’daki imzalı sürüm listesini](Dagitim/appcast.xml) denetler. Yeni sürüm bulunduğunda menü çubuğunda aşağı ok belirir. Hızlı paneldeki **↓** düğmesine veya **Ayarlar → Güncellemeler → Güncelle** seçeneğine tıkla. **Yükle** ve ardından **Yükle ve Yeniden Başlat** ile onayla.
+1.0 veya 1.1 kullanıyorsan güncel sürümü bir kez elle kur. Bundan sonra Perde, çalışırken günde bir kez [GitHub’daki imzalı sürüm listesini](Dagitim/appcast.xml) denetler. Yeni sürüm bulunduğunda menü çubuğunda aşağı ok belirir. Hızlı paneldeki **↓** düğmesine veya **Ayarlar → Güncellemeler → Güncelle** seçeneğine tıkla. **Yükle** ve ardından **Yükle ve Yeniden Başlat** ile onayla.
 
 **Ayarlar → Güncellemeler** bölümünde otomatik denetimi kapatabilir veya **Şimdi denetle** ile istediğin zaman kontrol edebilirsin. [Sparkle](https://sparkle-project.org/documentation/) listeyi ve indirilen paketi Perde’nin açık anahtarıyla doğrular. Duvar kâğıtların Mac’inde kalır.
 
@@ -47,6 +54,15 @@ bash build.sh
 
 Çıktı `build/Perde.app` konumundadır. Derleme betiği arm64 ve x86_64 sürümlerini birleştirir, ekran koruyucuyu ve uygulamayı yerel olarak imzalar. Kaynak videolar ve simgeler hazır olduğu için yeniden üretilmeleri gerekmez.
 
+Uygulama ikonunu yeniden üretmek için şu komutları kullan.
+
+```sh
+swift Art/Icon.swift build/Perde.iconset
+python3 Art/icns.py build/Perde.iconset Media/Perde.icns
+cp build/Perde.iconset/icon_128x128.png Media/Logo.png
+bash build.sh
+```
+
 ## Yerel testler
 
 ```sh
@@ -54,7 +70,7 @@ bash test.sh
 build/Test.app/Contents/MacOS/Perde "$PWD/build/Tests"
 ```
 
-Testler, macOS tercihleri yerine bellekte tutulan geçici bir katalog ayarı ve ayrı bir klasör kullanır. Test sırasında hızlı panel ve kitaplık kısa süreliğine açılır. Masaüstü penceresi gizli tutulur. macOS 27 ve HEVC donanım kodlayıcısı üzerinde çalıştırıldı. Görünüm testlerini ayrı çalıştırmak için test programına `--ui` ekle. Testler Sistem Ayarları’ndaki gerçek katalog görünürlüğünü veya kilit animasyonunu doğrulamaz.
+Geçiş karesi testlerinde okuma ve yazma işlemleri benzetimle yapılır. Gerçek macOS tam ekran animasyonu test edilmez. Testler, macOS tercihleri yerine bellekte tutulan geçici bir katalog ayarı ve ayrı bir klasör kullanır. Test sırasında hızlı panel ve kitaplık kısa süreliğine açılır. Masaüstü penceresi gizli tutulur. macOS 27 ve HEVC donanım kodlayıcısı üzerinde çalıştırıldı. Görünüm testlerini ayrı çalıştırmak için test programına `--ui` ekle. Testler Sistem Ayarları’ndaki gerçek katalog görünürlüğünü veya kilit animasyonunu doğrulamaz.
 
 Güncelleme testleri için şu komutları kullan.
 

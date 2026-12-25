@@ -2,6 +2,7 @@ import SwiftUI
 
 struct Toolbar: View {
     @EnvironmentObject var app: Studio
+    private static let logo = NSImage(contentsOf: Storage.bundled.appendingPathComponent("Logo.png")) ?? NSImage()
     func tab(_ page: Page, _ title: String) -> some View {
         let active = page == .library ? app.page.collection : app.page == page
         return Button {
@@ -18,9 +19,7 @@ struct Toolbar: View {
     var body: some View {
         ZStack {
             HStack(spacing: 5) {
-                Image(
-                    nsImage: NSImage(contentsOf: Storage.bundled.appendingPathComponent("Logo.png")) ?? NSImage()
-                )
+                Image(nsImage: Self.logo)
                 .resizable().frame(width: 38, height: 38)
                 Text("Perde").font(.system(size: 22, weight: .bold, design: .rounded))
                 Spacer()
