@@ -1,5 +1,3 @@
-Yeni gün batımı simgesi Finder’da ve menü çubuğunda seni bekliyor.
+Tam ekran uygulamadan çıkarken eski duvar kâğıdının kısa süre görünmesine yönelik düzeltme.
 
-• Ses ve karartma anında uygulanır. Değişiklikler sürgüyü bıraktığında birlikte kaydedilir.
-• Otomatik geçiş kapalıyken veya oynatma durakladığında geçiş zamanlayıcısı çalışmaz.
-• Masaüstü → Tam ekran geçişi açıkken Perde, tam ekran uygulamalar arasında eski duvar kâğıdının belirmesini azaltmak için sistem arka planına videodan bir kare yerleştirir. Masaüstü videosunu kapatınca veya Perde’den çıkınca önceki resmi geri yükler. Bu özellik varsayılan olarak açıktır.
+Perde tam ekran alanına girildiğinde geçiş karesini kontrol eder. Video duraklatıldığında da bu kare korunur. Başka bir duvar kâğıdı seçtiğin alanlara dokunmaz.

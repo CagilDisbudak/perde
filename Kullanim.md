@@ -23,9 +23,9 @@ Perde.app’i açınca yalnızca üst menü çubuğunda bir gün batımı simges
 
 ## Tam ekran geçişleri
 
-**Masaüstü → Tam ekran geçişi** varsayılan olarak açıktır. macOS tam ekran bir uygulamaya geçerken video penceresini kısa süreliğine gizleyebilir. Perde, o anda eski duvar kâğıdının görünmesini azaltmak için seçili ekrandaki sistem arka planına videonun önizleme karesini yerleştirir. Bu sabit kare, o sırada oynayan kareden farklı olabilir.
+**Masaüstü → Tam ekran geçişi** varsayılan olarak açıktır. macOS tam ekran bir uygulamaya geçerken video penceresini kısa süreliğine gizleyebilir. Perde, o anda eski duvar kâğıdının görünmesini azaltmak için seçili ekrandaki sistem arka planına videonun önizleme karesini yerleştirir. Bu sabit kare, o sırada oynayan kareden farklı olabilir. Perde, tam ekran alanına girildiğinde önceki resmin yeniden görünüp görünmediğini kontrol eder ve gerekiyorsa geçiş karesini o alanda da uygular.
 
-**Duraklat** geçiş karesini korur. **Masaüstü → Kapat**, geçiş seçeneğini kapatmak veya Perde’den çıkmak, Perde’nin karesi hâlâ seçiliyse önceki resmi ve yerleşimi geri getirir. Elle başka bir arka plan seçersen Perde bu seçimi değiştirmez. Bir kesinti olursa önceki resmin yolu ve yerleşimi Perde’nin uygulama destek klasöründeki `Gecis/ekranlar.json` dosyasında kalır. Perde’yi yeniden açıp masaüstü videosunu kapatabilirsin.
+**Duraklat** geçiş karesini korur. **Masaüstü → Kapat**, geçiş seçeneğini kapatmak veya Perde’den çıkmak, Perde’nin karesi hâlâ seçiliyse önceki resmi ve yerleşimi geri getirir. Diğer alanlarda kalmış geçiş kareleri, Perde çalışırken o alana dönüldüğünde geri alınır. Farklı bir resim seçilmiş alanlarda Perde o resmi korur. Bir kesinti olursa önceki resmin yolu ve yerleşimi Perde’nin uygulama destek klasöründeki `Gecis/ekranlar.json` dosyasında kalır. Perde’yi yeniden açıp masaüstü videosunu kapatabilirsin.
 
 macOS önceki resmin dosyasını bildirmezse Perde sistem arka planını değiştirmez. Dinamik duvar kâğıtları, fotoğraf sıralamaları ve farklı Masaüstü alanlarında sonuç değişebilir. Bu düzenlerin tüm özellikleri tek bir resimden geri yüklenemeyebilir. Bu durumda geçiş seçeneğini kapatabilirsin.
 

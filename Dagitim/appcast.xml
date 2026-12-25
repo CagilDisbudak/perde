@@ -5,21 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <title>Perde</title>
         <sparkle:bundleIdentifier>local.perde.video</sparkle:bundleIdentifier>
         <item>
-            <title>1.3.0</title>
-            <pubDate>Sat, 26 Dec 2026 00:10:44 +0300</pubDate>
-            <sparkle:version>4</sparkle:version>
-            <sparkle:shortVersionString>1.3.0</sparkle:shortVersionString>
+            <title>1.3.1</title>
+            <pubDate>Sat, 26 Dec 2026 00:20:40 +0300</pubDate>
+            <sparkle:version>5</sparkle:version>
+            <sparkle:shortVersionString>1.3.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="plain-text"><![CDATA[Yeni gün batımı simgesi Finder’da ve menü çubuğunda seni bekliyor.
+            <description sparkle:format="plain-text"><![CDATA[Tam ekran uygulamadan çıkarken eski duvar kâğıdının kısa süre görünmesine yönelik düzeltme.
 
-• Ses ve karartma anında uygulanır. Değişiklikler sürgüyü bıraktığında birlikte kaydedilir.
-• Otomatik geçiş kapalıyken veya oynatma durakladığında geçiş zamanlayıcısı çalışmaz.
-• Masaüstü → Tam ekran geçişi açıkken Perde, tam ekran uygulamalar arasında eski duvar kâğıdının belirmesini azaltmak için sistem arka planına videodan bir kare yerleştirir. Masaüstü videosunu kapatınca veya Perde’den çıkınca önceki resmi geri yükler. Bu özellik varsayılan olarak açıktır.
+Perde tam ekran alanına girildiğinde geçiş karesini kontrol eder. Video duraklatıldığında da bu kare korunur. Başka bir duvar kâğıdı seçtiğin alanlara dokunmaz.
 ]]></description>
-            <enclosure url="https://raw.githubusercontent.com/CagilDisbudak/perde/refs/tags/v1.3.0/Dagitim/Perde-Mac.zip" length="30159485" type="application/octet-stream" sparkle:edSignature="ayWS1cXX4i+VrRmTliMrsFhqAIJYhqQzoFuwemA6QTyz6BiUc35m40UUCpatuSdiMEsFmqPxbvv/u7NqSwtxDw=="></enclosure>
+            <enclosure url="https://raw.githubusercontent.com/CagilDisbudak/perde/refs/tags/v1.3.1/Dagitim/Perde-Mac.zip" length="30167366" type="application/octet-stream" sparkle:edSignature="7GER6YZjF1koMR9jJq9gy8YYxqmS78vU31QFQZxYyzCFQ7gQkccde8fvNFOQlZf8LRnsKlYusJnp5LBW2PCzCA=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: KKCWPX56h3BXtgubZ4vEMhIszz0wu8LoTRPcydF8APZZA6VgUAv3tPXUF3n5RPi7hrimpExO/6DeCdwkPsQBCw==
-length: 1817
+edSignature: pSsTgN8p1xNDOvMnq2Azf8O2eKEHIxbuTsUy+jHaytS295UBPWunjXYEGVnKlU61eArFgRvET9ILF6/0EHZBBg==
+length: 1492
 -->

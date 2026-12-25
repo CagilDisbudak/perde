@@ -126,7 +126,8 @@ final class BackgroundWindow: NSWindow {
         film = FilmView(frame: NSRect(origin: .zero, size: screen.frame.size))
         super.init(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
         isReleasedWhenClosed = false
-        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) + 1)
+        // WindowManager itself occupies desktop + 1 during a full-screen transition.
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) - 1)
         ignoresMouseEvents = true
         hasShadow = false
         isOpaque = true
@@ -153,6 +154,7 @@ final class BackgroundWindow: NSWindow {
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     private var observesVisibility = false
     var onEvent: (() -> Void)?
+    var onSpaceChange: (() -> Void)?
     var onError: ((String) -> Void)?
     private(set) var asleep = false
     private(set) var locked = false
@@ -182,6 +184,8 @@ final class BackgroundWindow: NSWindow {
                 MainActor.assumeIsolated {
                     guard let self else { return }
                     switch name {
+                    case NSWorkspace.activeSpaceDidChangeNotification:
+                        self.onSpaceChange?()
                     case NSWorkspace.screensDidSleepNotification: self.asleep = true
                     case NSWorkspace.screensDidWakeNotification: self.asleep = false
                     case NSWorkspace.sessionDidBecomeActiveNotification: self.inactive = false
@@ -239,6 +243,7 @@ final class BackgroundWindow: NSWindow {
     }
     func shutdown() {
         onEvent = nil
+        onSpaceChange = nil
         for (center, token) in observers { center.removeObserver(token) }
         observers.removeAll()
         if let powerSource { CFRunLoopSourceInvalidate(powerSource) }

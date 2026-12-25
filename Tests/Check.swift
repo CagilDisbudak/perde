@@ -74,11 +74,39 @@ func require(_ ok: Bool, _ reason: String) throws {
         try require(try Data(contentsOf: frame) == Data(contentsOf: Movie.demos[0].poster), "Wrong frame")
         try switchTo(app, Movie.demos[0])
         try require(installs == 1 && current.clip == false, "Repeated background change")
+        current = original
+        try switchTo(app, Movie.demos[0])
+        try require(installs == 1, "Do not force a background on ordinary playback events")
+        func enteringSpace() throws {
+            try app.update(id: "screen", movie: Movie.demos[0], scale: .fit, checkingSpace: true,
+                           read: { current }) {
+                installs += 1
+                current = $0
+            }
+        }
+        try enteringSpace()
+        try enteringSpace()
+        try require(current.url == frame && installs == 2, "Full-screen Space inherited previous wallpaper")
+        current = DesktopImage(url: Movie.demos[3].poster)
+        try enteringSpace()
+        try require(installs == 2, "Space check replaced unrelated wallpaper")
+        current = DesktopImage(url: frame)
         try switchTo(app, Movie.demos[1])
         try require(current.url != frame, "Video change did not change frame")
         let reopened = Backdrop(root: root)
         try switchTo(reopened, nil)
         try require(current == original, "Failed to recover previous wallpaper after restart")
+        current = DesktopImage(url: frame)
+        try switchTo(reopened, nil)
+        try require(current == original, "Second Space did not recover after stop")
+        try switchTo(reopened, Movie.demos[0])
+        try switchTo(reopened, Movie.demos[1])
+        try switchTo(reopened, Movie.demos[2])
+        current = DesktopImage(url: frame)
+        try reopened.update(id: "screen", movie: Movie.demos[2], scale: .fit, checkingSpace: true,
+                            read: { current }) { current = $0 }
+        try require(current.url.lastPathComponent == Movie.demos[2].poster.lastPathComponent,
+                    "Space stayed on stale video after multiple switches")
         try switchTo(reopened, Movie.demos[0])
         current = DesktopImage(url: Movie.demos[3].poster)
         let replacement = current
@@ -338,7 +366,7 @@ func require(_ ok: Bool, _ reason: String) throws {
             !background.isVisible && background.ignoresMouseEvents && !background.canBecomeKey
                 && background.collectionBehavior.contains([.canJoinAllSpaces, .fullScreenAuxiliary])
                 && !background.canHide && !background.hidesOnDeactivate
-                && background.level.rawValue > Int(CGWindowLevelForKey(.desktopWindow))
+                && background.level.rawValue > Int(CGWindowLevelForKey(.desktopWindow)) + 1
                 && background.level.rawValue < Int(CGWindowLevelForKey(.desktopIconWindow)), "Wrong window level")
         let film = background.film
         film.configure(file.url, scale: .fill, rate: 1, dim: 0, volume: 0, playing: true)

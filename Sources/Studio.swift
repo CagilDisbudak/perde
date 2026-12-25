@@ -71,6 +71,7 @@ enum Page: String, CaseIterable, Identifiable {
     let catalog: Catalog
     private let backdrop: Backdrop?
     private var pendingSave: Timer?
+    private var spaceCheck: Task<Void, Never>?
     private let rotation = RotationClock()
     private var work: Task<Void, Never>?
     private var persist = true
@@ -128,8 +129,10 @@ enum Page: String, CaseIterable, Identifiable {
             if self.sleeping != self.engine.sleeping { self.sleeping = self.engine.sleeping }
             self.apply()
         }
+        engine.onSpaceChange = { [weak self] in self?.scheduleSpaceCheck() }
         engine.observe()
         apply()
+        scheduleSpaceCheck()
     }
     private func scheduleSave() {
         guard persist else { return }
@@ -167,10 +170,27 @@ enum Page: String, CaseIterable, Identifiable {
             if let next = self.prefs.next(after: self.prefs.active) { self.activate(next) }
         }
     }
-    private func syncBackdrop(_ movie: Movie?) {
+    private func scheduleSpaceCheck() {
+        spaceCheck?.cancel()
+        guard backdrop != nil, !engine.sleeping else { return }
+        // Space and occlusion notifications can precede the wallpaper service switching desktops.
+        // Re-read after the animation, even when playback is paused. No polling while idle.
+        spaceCheck = Task { [weak self] in
+            for delay in [0, 220, 580] {
+                if delay > 0 {
+                    do { try await Task.sleep(for: .milliseconds(delay)) } catch { return }
+                }
+                guard !Task.isCancelled, let self, !self.engine.sleeping else { return }
+                let frame = self.prefs.usesTransitionFrame && !self.engine.windows.isEmpty ? self.active : nil
+                self.syncBackdrop(frame, checkingSpace: true)
+            }
+        }
+    }
+    private func syncBackdrop(_ movie: Movie?, checkingSpace: Bool = false) {
         guard let backdrop else { return }
         do {
-            try backdrop.sync(movie, screens: NSScreen.screens, selected: prefs.screen, scale: prefs.scale)
+            try backdrop.sync(movie, screens: NSScreen.screens, selected: prefs.screen, scale: prefs.scale,
+                              checkingSpace: checkingSpace)
         } catch {
             let text = "Geçiş görüntüsü ayarlanamadı. " + error.localizedDescription
             if message != text { message = text }
@@ -310,6 +330,7 @@ enum Page: String, CaseIterable, Identifiable {
     func shutdown() {
         if pendingSave != nil { save() }
         rotation.stop()
+        spaceCheck?.cancel()
         syncBackdrop(nil)
         cancel()
         engine.shutdown()

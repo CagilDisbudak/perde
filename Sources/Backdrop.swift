@@ -40,6 +40,9 @@ struct DesktopImage: Codable, Equatable {
         let original: DesktopImage
         var frame: URL
         var previous: URL?
+        // NSWorkspace targets the front Space. Retain the restore target for any
+        // other Space that is still showing one of our frames when playback ends.
+        var retired: Bool?
     }
     private let folder: URL
     private let journal: URL
@@ -73,7 +76,8 @@ struct DesktopImage: Codable, Equatable {
         }
     }
 
-    func sync(_ movie: Movie?, screens: [NSScreen], selected: String, scale: Scale) throws {
+    func sync(_ movie: Movie?, screens: [NSScreen], selected: String, scale: Scale,
+              checkingSpace: Bool = false) throws {
         guard !syncing else { return }
         syncing = true
         defer { syncing = false }
@@ -82,14 +86,16 @@ struct DesktopImage: Codable, Equatable {
             let id = screen.code
             let target = (selected == "all" || selected == id) ? movie : nil
             do {
-                try update(id: id, movie: target, scale: scale, read: { DesktopImage.read(screen) },
+                try update(id: id, movie: target, scale: scale, checkingSpace: checkingSpace,
+                           read: { DesktopImage.read(screen) },
                            install: { try $0.install(screen) })
             } catch { firstError = firstError ?? error }
         }
         if let firstError { throw firstError }
     }
 
-    func update(id: String, movie: Movie?, scale: Scale, read: () -> DesktopImage?,
+    func update(id: String, movie: Movie?, scale: Scale, checkingSpace: Bool = false,
+                read: () -> DesktopImage?,
                 install: (DesktopImage) throws -> Void) throws {
         if movie == nil && backups[id] == nil { return }
         guard !loadFailed else { throw PerdeError("Önceki duvar kâğıdının kaydı okunamadı.") }
@@ -98,22 +104,32 @@ struct DesktopImage: Codable, Equatable {
             DesktopImage(url: $0, scaling: Int((scale == .stretch ? NSImageScaling.scaleAxesIndependently
                 : .scaleProportionallyUpOrDown).rawValue), clip: scale == .fill, rgb: [0, 0, 0])
         }
-        if let desired, applied[id] == desired { return }
+        if !checkingSpace, let desired, applied[id] == desired { return }
         guard let current = read() else { return }
-        let old = backups[id]
-        if let old, current.url.standardizedFileURL != old.frame.standardizedFileURL,
-           current.url.standardizedFileURL != old.previous?.standardizedFileURL {
-            // A different Space or an explicit user choice. Never replace an unrelated wallpaper.
-            applied[id] = nil
-            return
-        }
+        let prior = backups[id]
+        let path = current.url.standardizedFileURL
+        let managed = path.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL
+            && path.pathExtension == "jpg"
         guard let movie, let desired else {
-            guard let old else { return }
-            try install(old.original)
+            guard var prior else { return }
+            if managed { try install(prior.original) }
             applied[id] = nil
-            try record(nil, for: id)
+            if prior.retired != true {
+                prior.retired = true
+                try record(prior, for: id)
+            }
             return
         }
+        let old = (prior?.retired == true && !managed) ? nil : prior
+        if let old, !managed {
+            // Only cover a Space that inherited the exact pre-Perde wallpaper.
+            // A new, unrelated image chosen by the user always takes precedence.
+            guard checkingSpace, path == old.original.url.standardizedFileURL else {
+                applied[id] = nil
+                return
+            }
+        }
+        if path == desired.url.standardizedFileURL && applied[id] == desired { return }
         let files = FileManager.default
         guard let original = old?.original ?? (files.isReadableFile(atPath: current.url.path) ? current : nil),
               original.url.deletingLastPathComponent().standardizedFileURL != folder.standardizedFileURL
@@ -122,14 +138,17 @@ struct DesktopImage: Codable, Equatable {
         if !files.fileExists(atPath: desired.url.path) {
             try Data(contentsOf: movie.poster).write(to: desired.url, options: .atomic)
         }
-        // Commit the restore information before making any system change.
-        let entry = Backup(original: original, frame: desired.url, previous: old == nil ? nil : current.url)
-        try record(entry, for: id)
+        // Entering a second Space must not change the saved original or evict the
+        // first Space's image. Only a new movie or a new session needs a journal write.
+        if old?.retired == true || old?.frame.standardizedFileURL != desired.url.standardizedFileURL {
+            let entry = Backup(original: original, frame: desired.url, previous: old?.frame)
+            try record(entry, for: id)
+        }
         do {
             try install(desired)
             applied[id] = desired
         } catch {
-            try record(old, for: id)
+            try record(prior, for: id)
             throw error
         }
     }
