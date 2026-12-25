@@ -1,0 +1,251 @@
+import AVFoundation
+import IOKit.ps
+import SwiftUI
+
+@MainActor final class FilmView: NSView {
+    private let player = AVQueuePlayer()
+    private var loop: AVPlayerLooper?
+    private var observer: NSKeyValueObservation?
+    private let shade = CALayer()
+    private var source: URL?
+    var failure: ((String) -> Void)?
+    private var running = false
+    private var speed = 1.0
+    override func makeBackingLayer() -> CALayer { AVPlayerLayer() }
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        player.audiovisualBackgroundPlaybackPolicy = .continuesIfPossible
+        player.preventsDisplaySleepDuringVideoPlayback = false
+        player.isMuted = true
+        layer?.backgroundColor = NSColor.black.cgColor
+        (layer as? AVPlayerLayer)?.player = player
+        shade.backgroundColor = NSColor.black.cgColor
+        shade.opacity = 0
+        layer?.addSublayer(shade)
+    }
+    required init?(coder: NSCoder) { nil }
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        shade.frame = bounds
+        CATransaction.commit()
+    }
+    func configure(_ url: URL, scale: Scale, rate: Double, dim: Double, volume: Double, playing: Bool) {
+        if source != url {
+            stop()
+            source = url
+            let item = AVPlayerItem(url: url)
+            let looper = AVPlayerLooper(player: player, templateItem: item)
+            loop = looper
+            observer = looper.observe(\.status, options: [.initial, .new]) { [weak self] loop, _ in
+                guard loop.status == .failed else { return }
+                let detail = loop.error?.localizedDescription ?? "Video açılamadı."
+                DispatchQueue.main.async {
+                    if self?.source == url { self?.failure?(detail) }
+                }
+            }
+        }
+        (layer as? AVPlayerLayer)?.videoGravity = scale.gravity
+        shade.opacity = Float(dim)
+        player.isMuted = volume <= 0
+        player.volume = Float(volume)
+        if running != playing || rate != speed {
+            running = playing
+            speed = rate
+            player.defaultRate = Float(rate)
+            if playing { player.play() } else { player.pause() }
+        }
+    }
+    func stop() {
+        observer = nil
+        player.pause()
+        loop?.disableLooping()
+        loop = nil
+        player.removeAllItems()
+        running = false
+        source = nil
+    }
+    var playbackTime: Double { player.currentTime().seconds }
+    var ready: Bool { (layer as? AVPlayerLayer)?.isReadyForDisplay == true }
+}
+
+struct Film: NSViewRepresentable {
+    var movie: Movie
+    var playing: Bool
+    var options: Preferences
+    var error: (String) -> Void
+    func makeNSView(context: Context) -> FilmView { FilmView(frame: .zero) }
+    func updateNSView(_ view: FilmView, context: Context) {
+        view.failure = error
+        view.configure(
+            movie.url, scale: options.scale, rate: options.rate, dim: options.dim, volume: 0, playing: playing)
+    }
+    static func dismantleNSView(_ view: FilmView, coordinator: ()) { view.stop() }
+}
+
+extension NSScreen {
+    var code: String {
+        guard let n = deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
+            return localizedName
+        }
+        guard let uuid = CGDisplayCreateUUIDFromDisplayID(n.uint32Value)?.takeRetainedValue() else {
+            return n.stringValue
+        }
+        return CFUUIDCreateString(nil, uuid) as String
+    }
+}
+
+final class BackgroundWindow: NSWindow {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+    let film: FilmView
+    init(screen: NSScreen) {
+        film = FilmView(frame: NSRect(origin: .zero, size: screen.frame.size))
+        super.init(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        isReleasedWhenClosed = false
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) + 1)
+        ignoresMouseEvents = true
+        hasShadow = false
+        isOpaque = true
+        backgroundColor = .black
+        isExcludedFromWindowsMenu = true
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        animationBehavior = .none
+        sharingType = .readOnly
+        contentView = film
+        setFrame(screen.frame, display: true)
+    }
+    func dispose() {
+        film.stop()
+        orderOut(nil)
+        close()
+    }
+}
+
+@MainActor final class Desktop {
+    private(set) var windows: [String: BackgroundWindow] = [:]
+    private var observation: [NSObjectProtocol] = []
+    var onEvent: (() -> Void)?
+    var onError: ((String) -> Void)?
+    private(set) var asleep = false
+    private(set) var locked = false
+    private(set) var inactive = false
+    private var powerSource: CFRunLoopSource?
+
+    static var usingBattery: Bool {
+        guard let raw = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+            let type = IOPSGetProvidingPowerSourceType(raw)?.takeUnretainedValue()
+        else { return false }
+        return type as String == "Battery Power"
+    }
+    func observe() {
+        let space = NSWorkspace.shared.notificationCenter
+        for name in [
+            NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification,
+            NSWorkspace.sessionDidBecomeActiveNotification, NSWorkspace.sessionDidResignActiveNotification,
+        ] {
+            observation.append(
+                space.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        guard let self else { return }
+                        switch name {
+                        case NSWorkspace.screensDidSleepNotification: self.asleep = true
+                        case NSWorkspace.screensDidWakeNotification: self.asleep = false
+                        case NSWorkspace.sessionDidBecomeActiveNotification: self.inactive = false
+                        case NSWorkspace.sessionDidResignActiveNotification: self.inactive = true
+                        default: break
+                        }
+                        self.onEvent?()
+                    }
+                })
+        }
+        for name in [
+            NSApplication.didChangeScreenParametersNotification,
+            Notification.Name.NSProcessInfoPowerStateDidChange,
+            NSWindow.didChangeOcclusionStateNotification,
+        ] {
+            observation.append(
+                NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
+                    [weak self] note in
+                    if name == NSWindow.didChangeOcclusionStateNotification && !(note.object is BackgroundWindow)
+                    {
+                        return
+                    }
+                    DispatchQueue.main.async { self?.onEvent?() }
+                })
+        }
+        for (name, lock) in [("com.apple.screenIsLocked", true), ("com.apple.screenIsUnlocked", false)] {
+            observation.append(
+                DistributedNotificationCenter.default().addObserver(
+                    forName: .init(name), object: nil, queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        self?.locked = lock
+                        self?.onEvent?()
+                    }
+                })
+        }
+        powerSource = IOPSNotificationCreateRunLoopSource(
+            { ptr in
+                guard let ptr else { return }
+                let engine = Unmanaged<Desktop>.fromOpaque(ptr).takeUnretainedValue()
+                DispatchQueue.main.async { engine.onEvent?() }
+            }, Unmanaged.passUnretained(self).toOpaque())?.takeRetainedValue()
+        if let powerSource { CFRunLoopAddSource(CFRunLoopGetMain(), powerSource, .commonModes) }
+    }
+    func stop() {
+        windows.values.forEach { $0.dispose() }
+        windows.removeAll()
+    }
+    func shutdown() {
+        onEvent = nil
+        if let powerSource { CFRunLoopSourceInvalidate(powerSource) }
+        stop()
+    }
+    var sleeping: Bool { asleep || inactive || locked }
+    func pauseReason(_ prefs: Preferences) -> String? {
+        if prefs.paused { return "Duraklatıldı" }
+        if sleeping { return "Ekran kapalı veya kilitli" }
+        if prefs.lowPower && ProcessInfo.processInfo.isLowPowerModeEnabled { return "Düşük güç modu" }
+        if prefs.pauseBattery && Self.usingBattery { return "Pille çalışıyor" }
+        return nil
+    }
+    @discardableResult
+    func sync(_ movie: Movie?, _ prefs: Preferences) -> String? {
+        guard let movie else {
+            stop()
+            return nil
+        }
+        let screens = NSScreen.screens.filter { prefs.screen == "all" || $0.code == prefs.screen }
+        let ids = Set(screens.map(\.code))
+        for id in Array(windows.keys) where !ids.contains(id) {
+            windows.removeValue(forKey: id)?.dispose()
+        }
+        guard !screens.isEmpty else { return "Ekran bağlı değil" }
+        let reason = pauseReason(prefs)
+        var sound = true
+        var visible = false
+        for screen in screens {
+            let key = screen.code
+            let window: BackgroundWindow
+            if let existing = windows[key] {
+                window = existing
+                if existing.frame != screen.frame { existing.setFrame(screen.frame, display: true) }
+            } else {
+                window = BackgroundWindow(screen: screen)
+                window.film.failure = onError
+                windows[key] = window
+                window.orderFrontRegardless()
+            }
+            let play = !prefs.pauseHidden || window.occlusionState.contains(.visible)
+            visible = visible || play
+            window.film.configure(
+                movie.url, scale: prefs.scale, rate: prefs.rate, dim: prefs.dim,
+                volume: sound && play ? prefs.volume : 0, playing: play && reason == nil)
+            if play { sound = false }
+        }
+        return reason ?? (visible ? nil : "Masaüstü görünmüyor")
+    }
+}

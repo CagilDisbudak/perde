@@ -1,0 +1,45 @@
+# Perde · Mac için video duvar kâğıdı
+
+**Hızlı başlangıç**  
+Perde.app’i aç, hazır videolardan birini seç ve **Masaüstüne uygula** düğmesine tıkla. Kendi videonu kullanmak için **Video ekle** düğmesine bas veya dosyayı pencereye bırak. MP4, MOV ve M4V içinde macOS’in oynatabildiği videolar desteklenir.
+
+## Masaüstü
+
+- **Masaüstü** bölümünde tüm ekranları veya tek bir ekranı seç. Videoyu doldurabilir, sığdırabilir veya esnetebilirsin. Hızı, karartmayı ve ses düzeyini buradan değiştir. İlk açılışta ses kapalıdır. Önizleme her zaman sessizdir.
+- **Otomatik geçiş** için bir süre belirle. Sıralı veya karışık oynatmayı seçebilirsin. Kalp simgesini kullanarak oluşturduğun favorileri ayrı bir oynatma listesi olarak kullanabilirsin.
+- **Ayarlar** bölümünden pilde, düşük güç modunda veya masaüstü görünmüyorken oynatmayı duraklat. Oturum açıldığında otomatik başlatmayı kullanmak istiyorsan önce Perde.app’i Uygulamalar klasörüne taşı.
+- Pencereyi kapatınca masaüstü oynatımı sürer. Menü çubuğundaki oynatma simgesinden uygulamayı yeniden açabilirsin. **Masaüstü → Kapat** ile görüntüyü kaldırabilir, **⌘ Q** ile Perde’den çıkabilirsin. Daha önce seçtiğin macOS duvar kâğıdı görünür. Perde’yi yeniden açtığında etkin masaüstü seçimi hatırlanır.
+
+| Kısayol | İşlem |
+| --- | --- |
+| ⌘ O | Video ekle |
+| ⌘ P | Masaüstünde oynat veya duraklat |
+| ⌘ → | Sonraki video |
+| Esc | Büyük önizlemeden çık |
+| ⌘ W | Pencereyi kapat |
+
+## Kilit ekranı · macOS 26 ve 27
+
+**Deneysel özellik.** Kilit ekranındaki hareketi macOS yönetir. Uygulama, kendi videonu sistemin hareketli duvar kâğıtları arasından seçilebilir hâle getirmeyi dener. macOS sürümüne göre video listelenmeyebilir veya kilit açılırken sabit görüntüye geçebilir. Bu özellik ilk açılıştaki giriş ekranını, parola gereksinimini ya da kilit süresini değiştirmez.
+
+1. Perde’de **Kilit ekranı** bölümünü aç. Videoyu seç ve **Kataloğa ekle** düğmesine bas. İşlemi onaylarsan sessiz bir MOV kopyası hazırlanır. Uzun veya yüksek çözünürlüklü videolar zaman ve ek disk alanı gerektirir.
+2. **Duvar Kâğıdı’nı aç** düğmesine tıkla. Sistem Ayarları’nda **Perde** grubundan videoyu seç ve ekran koruyucuyu **Otomatik** yap. macOS bu seçimi masaüstünün temel görüntüsüyle birlikte kullanır. Perde, masaüstünde bunun üzerinde dilediğin videoyu oynatabilir.
+3. Hazır olduğunda **Kontrol + ⌘ + Q** ile Mac’ini kilitleyerek sonucu görebilirsin. Kilit ekranında oynatma süresi ve hızını macOS belirler. Ekranın uykuya geçmesi oynatmayı keser.
+4. Liste güncellenmezse Sistem Ayarları’nı kapatıp Perde’den **Kataloğu yenile** seçeneğini kullan. Gerekirse oturumu yeniden aç.
+
+**Ne değişiyor?** Perde, Apple’ın özgün kataloğunu kaynak olarak okuyup kullanıcı klasöründe ayrı bir kopya oluşturur. Kişisel katalog tercihini bu kopyaya yönlendirir ve yalnızca kendi kullanıcının duvar kâğıdı hizmetini yeniler. Ekran kısa süre değişebilir. Başka bir özel katalog etkinse üzerine yazmaz. Perde macOS’in seçili duvar kâğıdı dosyasını doğrudan düzenlemez.
+
+**Geri alma.** Önce Sistem Ayarları’ndan farklı bir duvar kâğıdı ve gerekirse farklı bir ekran koruyucu seç. Sonra **Perde → Kilit ekranı** altında her kaydın yanındaki **Kaldır** düğmesini kullan. Son kaydı kaldırdığında Perde’nin katalog yönlendirmesi de kaldırılır. Uygulamayı silmeden önce bu işlemi tamamla. Çıkış yapmak ya da videoyu yalnızca kitaplıktan kaldırmak kişisel katalog kaydını silmez.
+
+## Ekran koruyucu
+
+**Kilit ekranı → Perde.saver oluştur** ile bir klasör seç. Oluşan dosyaya çift tıkla, macOS’in kuruluma izin vermesi hâlinde yükle ve ekran koruyucu seçeneklerinden Perde’yi seç. Video, ekran koruyucu etkinken oynar. Kilit ekranı parolası ve zamanlaması için Sistem Ayarları’nı kullan. Bu dosya videonun sessiz bir kopyasını içerir. Paylaşırken bunu dikkate al.
+
+## Dosyalar ve uyumluluk
+
+- Uygulama macOS 14 ve üstü için Apple Silicon ve Intel olarak derlendi. Apple Silicon üzerinde ayrı test klasöründe denendi. Intel, gerçek kilit ekranı, oturum açılışı ve fiziksel çoklu ekran kurulumu ayrıca denenmedi.
+- Yerel imza kullanıldı. Apple Developer ID ve noter onayı bulunmuyor. Başka bir Mac’e aktarıldığında macOS çalıştırmayı veya ekran koruyucuyu yüklemeyi engelleyebilir.
+- Kitaplık ve ayarlar `~/Library/Application Support/Perde` altında tutulur. **Ayarlar → Klasörü aç** içe aktarılan kopyaları gösterir. Özgün dosya korunur. Perde videoları herhangi bir sunucuya yüklemez.
+- İsteğe bağlı kişisel katalog `~/Library/Application Support/com.apple.wallpaper/aerials/Perde/entries.json` konumundadır. Katalog videoları ve küçük resimleri bu dizinin yanındaki `videos` ve `thumbnails` klasörlerine benzersiz adlarla yazılır.
+- [Apple’ın duvar kâğıdı ayarları](https://support.apple.com/en-euro/guide/mac-help/mchlp1103/27/mac/27) ve [ekran koruyucu kılavuzu](https://support.apple.com/en-gb/guide/mac-help/mchl4b68853d/27/mac/27) sistem seçeneklerini açıklar. Kişisel katalog, [yerel katalog tercihi hakkındaki teknik notta](https://gist.github.com/elisetless/79c8a7225cdc139e736cfb3e978cee8e) ve [Vidwall Hub’ın video uyumluluğu açıklamasında](https://github.com/jaywcjlove/vidwall-hub) ele alınan, Apple’ın uygulamalara yönelik genel bir arayüz olarak sunmadığı davranışlara dayanır.
+

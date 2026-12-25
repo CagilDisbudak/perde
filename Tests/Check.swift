@@ -1,0 +1,188 @@
+import AVFoundation
+import AppKit
+import ScreenSaver
+import SwiftUI
+
+func require(_ ok: Bool, _ reason: String) throws {
+    if !ok { throw PerdeError(reason) }
+}
+
+@main struct Check {
+    @MainActor static func main() async {
+        do {
+            let application = NSApplication.shared
+            application.setActivationPolicy(.prohibited)
+            application.appearance = NSAppearance(named: .darkAqua)
+            let folder = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+            try Storage.ensure(folder)
+            let root = folder.appendingPathComponent(UUID().uuidString)
+            try Storage.ensure(root)
+            let studio = Studio(testRoot: root)
+            try await picture(studio, at: folder)
+            guard !CommandLine.arguments.contains("--ui") else { return }
+            try await check(studio, root: root)
+            print("OK", root.path)
+        } catch {
+            print("FAIL", error.localizedDescription)
+            exit(1)
+        }
+    }
+    @MainActor static func picture(_ studio: Studio, at folder: URL) async throws {
+        studio.visible = false
+        let host = NSHostingView(rootView: Root().environmentObject(studio))
+        host.sizingOptions = []
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1100, height: 730),
+            styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.contentView = host
+        for page: Page in [.library, .desktop, .lock, .setup, .mine] {
+            studio.page = page
+            if page == .mine { window.setContentSize(NSSize(width: 955, height: 635)) }
+            try await Task.sleep(nanoseconds: 100_000_000)
+            host.layoutSubtreeIfNeeded()
+            let rep = NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: Int(host.bounds.width), pixelsHigh: Int(host.bounds.height),
+                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                bytesPerRow: 0, bitsPerPixel: 0)!
+            host.cacheDisplay(in: host.bounds, to: rep)
+            try rep.representation(using: .png, properties: [:])!.write(
+                to: folder.appendingPathComponent("\(page).png"))
+        }
+        window.contentView = nil
+        window.close()
+        studio.page = .library
+        print("PASS UI layouts")
+    }
+    @MainActor static func check(_ studio: Studio, root: URL) async throws {
+        let sample = Movie.demos[0]
+        for m in Movie.demos {
+            let url = AVURLAsset(url: m.url)
+            let d = try await url.load(.duration).seconds
+            try require(abs(d - 12) < 0.01, "Duration")
+            try require(try Prepare.temporal(m.url), "missing temporal samples")
+            let gen = AVAssetImageGenerator(asset: url)
+            let a = try await gen.image(at: .zero).image
+            let b = try await gen.image(at: CMTime(seconds: 4, preferredTimescale: 600)).image
+            try require(
+                a.width == 1920 && a.height == 1080
+                    && a.dataProvider!.data! as Data != b.dataProvider!.data! as Data, "Static or wrong size")
+        }
+        print("PASS all movies 1080p animated, 12s, tscl + tsas")
+        let fixture = root.appendingPathComponent("Örnek.mp4")
+        let export = AVAssetExportSession(
+            asset: AVURLAsset(url: sample.url), presetName: AVAssetExportPreset1280x720)!
+        export.outputURL = fixture
+        export.outputFileType = .mp4
+        export.timeRange = CMTimeRange(start: .zero, duration: CMTime(seconds: 1.1, preferredTimescale: 600))
+        await export.export()
+        guard export.status == .completed else { throw export.error ?? PerdeError("Test video") }
+        let file = try await Movie.copyFrom(fixture)
+        try require(
+            file.width == 1280 && file.height == 720 && file.length > 1 && file.url != fixture, "Import failed")
+        try require(FileManager.default.fileExists(atPath: file.poster.path), "Poster missing")
+        var fail = false
+        do { _ = try await Movie.copyFrom(sample.poster) } catch { fail = true }
+        try require(fail, "Invalid input accepted")
+        studio.prefs.custom = [file]
+        studio.like(file)
+        studio.like(sample)
+        studio.prefs.favoritesOnly = true
+        studio.prefs.rate = 1.5
+        let prefs = try Preferences.read()
+        try require(prefs.favorites.count == 2 && prefs.custom == [file] && prefs.rate == 1.5, "Save")
+        try require(prefs.next(after: sample.id) == file && prefs.next(after: file.id) == sample, "Rotation")
+        studio.page = .hearts
+        studio.query = "örnek"
+        try require(studio.filtered == [file], "Search")
+        print("PASS import MP4, posters, invalid file, settings, favorites, playlist, search")
+        let prepared = root.appendingPathComponent("Lock.mov")
+        try await Prepare.prepare(file, to: prepared) { _ in }
+        let encoded = AVURLAsset(url: prepared)
+        try require(try await encoded.loadTracks(withMediaType: .audio).isEmpty, "Unmuted lock file")
+        try require(try Prepare.temporal(prepared), "Transcode temporal samples")
+        let d = try await encoded.load(.duration).seconds
+        try require(abs(file.length - d) < 0.08, "Transcode duration")
+        print("PASS imported MP4 to HEVC MOV with temporal groups, length", d)
+        let catalog = studio.catalog
+        let png = try await Prepare.thumbnail(file)
+        let base = root.appendingPathComponent("com.apple.wallpaper/aerials")
+        try catalog.install(file, file: prepared, png: png)
+        try catalog.install(file, file: prepared, png: png)
+        let first = try catalog.entries()[0]
+        try catalog.install(sample, file: sample.url, png: try await Prepare.thumbnail(sample))
+        let all = try catalog.entries()
+        try require(all.count == 2 && catalog.enabled, "Catalog add or dedupe")
+        let manifest = base.appendingPathComponent("Perde/entries.json")
+        let data = try Data(contentsOf: manifest)
+        let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        let assets = json["assets"] as! [[String: Any]]
+        try require(
+            assets.count > 10 && assets.last?["shotID"] as? String == "PERDE_" + file.id, "Built-ins missing")
+        let store = base.deletingLastPathComponent().appendingPathComponent("Store")
+        try Storage.ensure(store)
+        let index = store.appendingPathComponent("Index.plist")
+        try Data(first.id.uuidString.utf8).write(to: index)
+        fail = false
+        do { try catalog.remove(first) } catch { fail = true }
+        try require(fail, "Removed active wallpaper")
+        try FileManager.default.removeItem(at: index)
+        try catalog.remove(first)
+        try catalog.remove(all[0])
+        try require(
+            !catalog.enabled && !FileManager.default.fileExists(atPath: manifest.path), "Override cleanup")
+        for dir in ["videos", "thumbnails"] {
+            try require(
+                try FileManager.default.contentsOfDirectory(atPath: base.appendingPathComponent(dir).path)
+                    .isEmpty, "Catalog leftovers")
+        }
+        try require(try Data(contentsOf: file.url) == Data(contentsOf: fixture), "Source changed")
+        print("PASS isolated catalog add, deduplicate, retain originals, guard in-use, remove, restore")
+        let saver = root.appendingPathComponent("Perde.saver")
+        let silent = root.appendingPathComponent("Silent.mov")
+        try await Prepare.forSaver(file, to: silent)
+        try require(
+            try await AVURLAsset(url: silent).loadTracks(withMediaType: .audio).isEmpty, "Screen saver has audio")
+        try Saver.create(from: silent, target: saver)
+        let plugin = Bundle(url: saver)!
+        try plugin.loadAndReturnError()
+        guard let saverType = plugin.principalClass as? ScreenSaverView.Type,
+            let view = saverType.init(frame: NSRect(x: 0, y: 0, width: 640, height: 360), isPreview: true)
+        else {
+            throw PerdeError("Cannot load screen saver")
+        }
+        view.startAnimation()
+        try await Task.sleep(nanoseconds: 450_000_000)
+        try require(
+            view.layer?.sublayers?.contains(where: { ($0 as? AVPlayerLayer)?.player?.rate ?? 0 > 0 }) == true,
+            "Saver did not play")
+        view.stopAnimation()
+        print("PASS standalone .saver load, play and stop")
+        guard let screen = NSScreen.main else { throw PerdeError("No screen") }
+        let background = BackgroundWindow(screen: screen)
+        try require(
+            !background.isVisible && background.ignoresMouseEvents && !background.canBecomeKey
+                && background.level.rawValue > Int(CGWindowLevelForKey(.desktopWindow))
+                && background.level.rawValue < Int(CGWindowLevelForKey(.desktopIconWindow)), "Wrong window level")
+        let film = background.film
+        film.configure(file.url, scale: .fill, rate: 1, dim: 0, volume: 0, playing: true)
+        try await Task.sleep(nanoseconds: 750_000_000)
+        let t = film.playbackTime
+        try require(t > 0.15, "Playback stopped")
+        try await Task.sleep(nanoseconds: 620_000_000)
+        let next = film.playbackTime
+        try require(next < t && next > 0, "Did not loop \(t) \(next)")
+        film.configure(file.url, scale: .fit, rate: 1, dim: 0.4, volume: 0, playing: false)
+        let paused = film.playbackTime
+        try await Task.sleep(nanoseconds: 300_000_000)
+        try require(abs(paused - film.playbackTime) < 0.05, "Pause")
+        film.configure(file.url, scale: .fit, rate: 1.25, dim: 0, volume: 0, playing: true)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        try require(film.playbackTime > paused + 0.1, "Resume")
+        background.dispose()
+        print("PASS hidden desktop layer, click-through, playback, loop, pause, resume", t, next)
+    }
+}
