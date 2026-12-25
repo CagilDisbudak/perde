@@ -2,6 +2,10 @@
 
 Perde, macOS masaüstünde videoları döngüde oynatan Türkçe bir uygulamadır. Kendi MP4, MOV ve M4V dosyalarını ekleyebilir veya dört hazır 1080p videodan birini seçebilirsin.
 
+**[Perde 1.0’ı indir · macOS (27 MB)](https://github.com/CagilDisbudak/perde/raw/refs/heads/main/Dagitim/Perde-Mac.zip)** · [SHA-256](Dagitim/SHA256SUMS.txt) · [Kullanım kılavuzu](Kullanim.md)
+
+ZIP dosyasını açıp **Perde.app** dosyasını Uygulamalar klasörüne taşı. Uygulama yerel olarak imzalandı. Apple noter onayı bulunmadığından macOS açılışı engelleyebilir.
+
 ![Perde kitaplığında Kuzey Işıkları ve diğer hazır videolar](Media/Perde-Onizleme.png)
 
 ## Kullanım
@@ -13,7 +17,7 @@ Perde, macOS masaüstünde videoları döngüde oynatan Türkçe bir uygulamadı
 - Pilde, düşük güç modunda ve masaüstü görünmediğinde otomatik duraklatma
 - Sessiz ekran koruyucuyu bağımsız bir `.saver` dosyasına aktarma
 
-**Uyumluluk** — macOS 14 ve üzeri için Apple Silicon ve Intel sürümleri aynı pakettedir. Yerel imzalı uygulamanın Apple noter onayı yoktur. Çalıştırma testleri Apple Silicon üzerinde yapıldı.
+**Uyumluluk** — macOS 14 ve üzeri için Apple Silicon ve Intel sürümleri aynı pakettedir. Çalıştırma testleri Apple Silicon üzerinde yapıldı.
 
 **Kilit ekranı** — macOS 26 ve 27 için isteğe bağlı katalog desteği deneyseldir. Ayrı bir klasörde katalog ekleme ve kaldırma test edildi. Gerçek kilit ekranındaki animasyon doğrulanmadı. Etkinleştirme ve geri alma adımları için [kullanım kılavuzuna](Kullanim.md) bak.
 
@@ -43,4 +47,3 @@ Testler, macOS tercihleri yerine bellekte tutulan geçici bir katalog ayarı ve 
 - `Media` dört sessiz 1080p video, önizlemeler ve uygulama simgesini içerir.
 - `Art` özgün Metal sahnelerini, video üreticisini ve simge üretim araçlarını içerir.
 - `Tests/Check.swift` yerel doğrulamaları çalıştırır.
-
