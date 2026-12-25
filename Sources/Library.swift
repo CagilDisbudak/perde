@@ -133,13 +133,13 @@ struct Preferences: Codable {
         try Storage.ensure(Storage.root)
         try JSONEncoder().encode(self).write(to: Storage.settings, options: .atomic)
     }
-    func next(after current: String?) -> Movie? {
+    func next(after current: String?, direction: Int = 1) -> Movie? {
         let list = (custom + Movie.demos).filter {
             (!favoritesOnly || favorites.contains($0.id)) && FileManager.default.fileExists(atPath: $0.url.path)
         }
         guard !list.isEmpty else { return nil }
         if shuffle && list.count > 1 { return list.filter { $0.id != current }.randomElement() }
         guard let index = list.firstIndex(where: { $0.id == current }) else { return list.first }
-        return list[(index + 1) % list.count]
+        return list[(index + (direction < 0 ? list.count - 1 : 1)) % list.count]
     }
 }

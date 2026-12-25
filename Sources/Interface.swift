@@ -6,7 +6,7 @@ extension Color {
     static let night = Color(red: 0.048, green: 0.059, blue: 0.083)
     static let rail = Color(red: 0.077, green: 0.092, blue: 0.122)
     static let tile = Color(red: 0.102, green: 0.121, blue: 0.158)
-    static let ice = Color(red: 0.45, green: 0.91, blue: 0.89)
+    static let ice = Color(red: 0.51, green: 0.94, blue: 0.88)
     static let soft = Color(red: 0.63, green: 0.68, blue: 0.75)
     static let edge = Color.white.opacity(0.09)
 }
@@ -17,8 +17,8 @@ struct PerdeButton: ButtonStyle {
         configuration.label.font(.system(size: 13, weight: .semibold)).lineLimit(1)
             .padding(.horizontal, 15).frame(height: 36)
             .foregroundStyle(primary ? Color.night : .white)
-            .background(primary ? Color.ice : Color.white.opacity(0.115), in: RoundedRectangle(cornerRadius: 11))
-            .overlay(RoundedRectangle(cornerRadius: 11).stroke(.white.opacity(primary ? 0 : 0.09)))
+            .background(primary ? Color.ice : Color.white.opacity(0.115), in: Capsule())
+            .overlay(Capsule().stroke(.white.opacity(primary ? 0 : 0.09)))
             .opacity(configuration.isPressed ? 0.65 : 1)
     }
 }
@@ -31,7 +31,7 @@ struct Disc: View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 14, weight: .medium))
                 .frame(width: 34, height: 34).foregroundStyle(lit ? Color.ice : .white)
-                .background(.black.opacity(0.4), in: Circle()).overlay(Circle().stroke(.white.opacity(0.17)))
+                .background(.white.opacity(0.075), in: Circle()).overlay(Circle().stroke(.white.opacity(0.17)))
         }.buttonStyle(.plain).accessibilityLabel(title).help(title)
     }
 }
@@ -53,78 +53,6 @@ struct Poster: View {
         }
     }
 }
-struct Rail: View {
-    @EnvironmentObject var app: Studio
-    func item(_ page: Page, _ count: Int? = nil) -> some View {
-        let current = app.page == page
-        return Button {
-            app.page = page
-        } label: {
-            HStack(spacing: 11) {
-                Image(systemName: page.symbol).font(.system(size: 15, weight: .medium)).frame(width: 19)
-                Text(page.rawValue).font(.system(size: 14, weight: current ? .semibold : .medium))
-                Spacer()
-                if let count {
-                    Text("\(count)").font(.system(size: 12, weight: .medium, design: .rounded)).opacity(0.7)
-                }
-            }.foregroundStyle(current ? Color.ice : .white.opacity(0.79))
-                .padding(.horizontal, 12).frame(height: 39)
-                .background(
-                    current ? Color.ice.opacity(0.125) : Color.clear, in: RoundedRectangle(cornerRadius: 11)
-                )
-                .contentShape(Rectangle())
-        }.buttonStyle(.plain)
-    }
-    func section(_ name: String) -> some View {
-        Text(name).font(.system(size: 10.5, weight: .bold)).tracking(1.35).foregroundStyle(
-            Color.soft.opacity(0.86)
-        )
-        .padding(.leading, 13).padding(.bottom, 6)
-    }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 7) {
-                Image(
-                    nsImage: NSImage(contentsOf: Storage.bundled.appendingPathComponent("Logo.png")) ?? NSImage()
-                )
-                .resizable().frame(width: 43, height: 43)
-                Text("Perde").font(.system(size: 23, weight: .bold, design: .rounded))
-            }.padding(.leading, 4).padding(.top, 44).padding(.bottom, 31)
-            section("KİTAPLIK")
-            item(.library, app.movies.count)
-            item(.hearts, app.prefs.favorites.count)
-            item(.mine, app.prefs.custom.count)
-            section("YÖNETİM").padding(.top, 28)
-            item(.desktop)
-            item(.lock)
-            item(.setup)
-            Spacer()
-            Divider().opacity(0.65).padding(.horizontal, 7)
-            if let m = app.active {
-                HStack {
-                    Circle().fill(app.isPlaying ? Color.ice : .orange).frame(width: 7, height: 7)
-                    Text(app.pauseReason ?? "Oynatılıyor").font(.system(size: 12)).foregroundStyle(Color.soft)
-                }.padding(.leading, 7).padding(.top, 11)
-                HStack(spacing: 8) {
-                    Button {
-                        app.page = .desktop
-                    } label: {
-                        Text(m.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                    }.buttonStyle(.plain)
-                    Spacer(minLength: 0)
-                    Button(action: app.pause) { Image(systemName: app.prefs.paused ? "play.fill" : "pause.fill") }
-                        .help(app.prefs.paused ? "Sürdür" : "Duraklat")
-                    Button(action: app.next) { Image(systemName: "forward.end.fill") }.help("Sonraki video")
-                }.buttonStyle(.plain).padding(.horizontal, 7).padding(.bottom, 22).padding(.top, 3)
-            } else {
-                Label("Masaüstü kapalı", systemImage: "display").foregroundStyle(Color.soft)
-                    .font(.system(size: 12, weight: .medium)).padding(.leading, 9).padding(.top, 14).padding(
-                        .bottom, 23)
-            }
-        }.padding(.horizontal, 14).frame(width: 210).background(Color.rail)
-    }
-}
-
 struct Hero: View {
     @EnvironmentObject var app: Studio
     let movie: Movie
@@ -143,7 +71,8 @@ struct Hero: View {
             }
             if !big {
                 LinearGradient(
-                    colors: [.clear, .black.opacity(0.03), .black.opacity(0.84)], startPoint: .top,
+                    colors: [.black.opacity(0.22), .clear, .black.opacity(0.12), .black.opacity(0.87)],
+                    startPoint: .top,
                     endPoint: .bottom)
                 VStack(spacing: 0) {
                     HStack {
@@ -152,10 +81,16 @@ struct Hero: View {
                                 .system(size: 11, weight: .semibold)
                             )
                             .foregroundStyle(Color.ice)
-                            Text("ÖNİZLEME").font(.system(size: 10, weight: .bold)).tracking(1.2)
+                            Text(app.active == movie ? (app.isPlaying ? "MASAÜSTÜNDE" : "BEKLEMEDE") : "ÖNİZLEME")
+                                .font(.system(size: 10, weight: .bold)).tracking(1.2)
                         }.padding(.horizontal, 12).frame(height: 28).background(
                             .black.opacity(0.44), in: Capsule())
                         Spacer()
+                        let liked = app.prefs.favorites.contains(movie.id)
+                        Disc(
+                            symbol: liked ? "heart.fill" : "heart",
+                            title: liked ? "Favorilerden çıkar" : "Favorilere ekle", lit: liked
+                        ) { app.like(movie) }
                         Disc(
                             symbol: app.previewRunning ? "pause.fill" : "play.fill",
                             title: app.previewRunning ? "Önizlemeyi duraklat" : "Önizlemeyi oynat"
@@ -167,8 +102,10 @@ struct Hero: View {
                     Spacer()
                     HStack(alignment: .bottom, spacing: 14) {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(movie.title).font(.system(size: 30, weight: .bold)).lineLimit(1)
-                                .minimumScaleFactor(0.65)
+                            Text(movie.title).font(.system(size: 37, weight: .bold, design: .rounded)).lineLimit(
+                                1
+                            )
+                            .minimumScaleFactor(0.65)
                             Text(movie.detail).font(.system(size: 12, weight: .medium)).foregroundStyle(
                                 .white.opacity(0.77))
                         }
@@ -179,6 +116,7 @@ struct Hero: View {
                             Label("Kilit ekranı", systemImage: "lock")
                         }.buttonStyle(PerdeButton())
                         let inUse = app.active == movie
+                        if inUse { Disc(symbol: "stop.fill", title: "Masaüstünü kapat", action: app.stop) }
                         Button {
                             if inUse { app.pause() } else { app.use(movie) }
                         } label: {
@@ -186,7 +124,7 @@ struct Hero: View {
                                 inUse ? (app.prefs.paused ? "Sürdür" : "Duraklat") : "Masaüstüne uygula",
                                 systemImage: inUse ? (app.prefs.paused ? "play.fill" : "pause.fill") : "display")
                         }.buttonStyle(PerdeButton(primary: true))
-                    }.padding(.bottom, 6).padding(.horizontal, 4)
+                    }.padding(.bottom, 10).padding(.horizontal, 8)
                 }.padding(20)
             } else {
                 VStack {
@@ -212,59 +150,57 @@ struct Card: View {
     var body: some View {
         let chosen = movie == app.current
         let liked = app.prefs.favorites.contains(movie.id)
-        VStack(alignment: .leading, spacing: 10) {
-            ZStack {
-                Poster(movie: movie)
-                LinearGradient(colors: [.clear, .black.opacity(0.27)], startPoint: .center, endPoint: .bottom)
-                if hovering && !chosen {
-                    Image(systemName: "play.fill").font(.system(size: 15)).frame(width: 33, height: 33)
-                        .background(.black.opacity(0.45), in: Circle())
-                }
-                VStack {
-                    HStack {
-                        if movie == app.active {
-                            Image(systemName: "display").font(.system(size: 11, weight: .bold)).foregroundStyle(
-                                Color.ice
-                            )
-                            .padding(6).background(.black.opacity(0.6), in: Circle())
-                        }
+        ZStack {
+            Button {
+                app.select(movie)
+            } label: {
+                ZStack {
+                    Poster(movie: movie)
+                    LinearGradient(
+                        colors: [.black.opacity(0.22), .clear, .black.opacity(0.2), .black.opacity(0.92)],
+                        startPoint: .top, endPoint: .bottom)
+                    VStack(alignment: .leading) {
+                        HStack(spacing: 5) {
+                            if movie == app.active {
+                                Image(systemName: "display").foregroundStyle(Color.ice)
+                            }
+                            Text(movie.runtime).monospacedDigit()
+                        }.font(.system(size: 11, weight: .semibold))
+                            .padding(.horizontal, 8).frame(height: 21).background(
+                                .black.opacity(0.4), in: Capsule())
                         Spacer()
-                        Button {
-                            app.like(movie)
-                        } label: {
-                            Image(systemName: liked ? "heart.fill" : "heart").font(
-                                .system(size: 13, weight: .medium)
-                            )
-                            .foregroundStyle(liked ? Color(red: 1, green: 0.44, blue: 0.56) : Color.white)
-                            .frame(width: 26, height: 26).background(.black.opacity(0.36), in: Circle())
-                        }.buttonStyle(.plain).help(liked ? "Favorilerden çıkar" : "Favorilere ekle")
+                        Text(movie.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                            .lineLimit(1).padding(.trailing, 25)
+                    }.padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                    if hovering && !chosen {
+                        Image(systemName: "play.fill").font(.system(size: 14)).frame(width: 33, height: 33)
+                            .background(.black.opacity(0.45), in: Circle())
                     }
-                    Spacer()
-                    HStack {
-                        Spacer()
-                        Text(movie.runtime).font(.system(size: 10.5, weight: .medium).monospacedDigit())
-                            .padding(.horizontal, 6).padding(.vertical, 3).background(
-                                .black.opacity(0.52), in: RoundedRectangle(cornerRadius: 5))
-                    }
-                }.padding(8)
-            }.aspectRatio(1.68, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12).stroke(
-                        chosen ? Color.ice : (hovering ? Color.white.opacity(0.5) : Color.edge),
-                        lineWidth: chosen ? 2 : 1))
-            HStack(spacing: 3) {
-                Text(movie.title).lineLimit(1).font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(chosen ? Color.ice : .white.opacity(0.9))
-                Spacer(minLength: 0)
+                }.contentShape(Rectangle())
+            }.buttonStyle(.plain)
+            VStack {
+                Button {
+                    app.like(movie)
+                } label: {
+                    Image(systemName: liked ? "heart.fill" : "heart").font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(liked ? Color.ice : Color.white).frame(width: 28, height: 28)
+                        .background(.black.opacity(0.38), in: Circle())
+                }.buttonStyle(.plain).help(liked ? "Favorilerden çıkar" : "Favorilere ekle")
+                Spacer()
                 Menu {
                     actions
                 } label: {
-                    Image(systemName: "ellipsis").frame(width: 20, height: 16)
+                    Image(systemName: "ellipsis").frame(width: 22, height: 20)
                 }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().foregroundStyle(Color.soft)
-            }.padding(.horizontal, 2)
-        }.contentShape(Rectangle()).onTapGesture { app.select(movie) }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Video seçenekleri")
+            }.padding(10).padding(.bottom, 3).frame(maxWidth: .infinity, alignment: .trailing)
+        }.aspectRatio(1.65, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16).strokeBorder(
+                    chosen ? Color.ice : (hovering ? Color.white.opacity(0.55) : Color.edge),
+                    lineWidth: chosen ? 2 : 1
+                ).allowsHitTesting(false)
+            )
             .onHover { hovering = $0 }.contextMenu { actions }
     }
     @ViewBuilder var actions: some View {
@@ -287,6 +223,7 @@ struct LibraryPage: View {
     var height: CGFloat
     var body: some View {
         if app.filtered.isEmpty {
+            Filters()
             VStack(spacing: 14) {
                 Image(systemName: !app.query.isEmpty ? "magnifyingglass" : app.page.symbol).font(
                     .system(size: 35, weight: .light)
@@ -311,25 +248,11 @@ struct LibraryPage: View {
                 }
             }.frame(maxWidth: .infinity, minHeight: height * 0.65)
         } else {
-            Hero(movie: app.current).frame(height: max(265, min(height * 0.495, 500)))
-            HStack(spacing: 9) {
-                Text(app.query.isEmpty ? "Koleksiyon" : "Arama sonuçları").font(
-                    .system(size: 18, weight: .semibold))
-                Text("\(app.filtered.count)").font(.system(size: 13, weight: .medium)).foregroundStyle(Color.soft)
-                Spacer()
-                Button {
-                    if let random = app.filtered.filter({ $0 != app.current }).randomElement() {
-                        app.select(random)
-                    }
-                } label: {
-                    Label("Rastgele seç", systemImage: "shuffle").font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Color.soft)
-                }
-                .buttonStyle(.plain).disabled(app.filtered.count < 2)
-            }.padding(.top, 25).padding(.bottom, 15)
+            Hero(movie: app.current).frame(height: max(255, min(height * 0.508, 560)))
+            Filters().padding(.top, 21).padding(.bottom, 16)
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 157, maximum: 285), spacing: 15)], alignment: .leading,
-                spacing: 20
+                columns: [GridItem(.adaptive(minimum: 201, maximum: 320), spacing: 16)],
+                alignment: .leading, spacing: 16
             ) {
                 ForEach(app.filtered) { Card(movie: $0) }
             }.padding(2)

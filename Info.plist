@@ -5,8 +5,9 @@
 <key>CFBundleExecutable</key><string>Perde</string>
 <key>CFBundleName</key><string>Perde</string>
 <key>CFBundleDisplayName</key><string>Perde</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>LSUIElement</key><true/>
+<key>CFBundleShortVersionString</key><string>1.1.0</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>CFBundleDevelopmentRegion</key><string>tr</string>
 <key>CFBundleLocalizations</key><array><string>tr</string></array>
 <key>CFBundlePackageType</key><string>APPL</string>

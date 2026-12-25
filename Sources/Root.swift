@@ -3,55 +3,35 @@ import SwiftUI
 struct Root: View {
     @EnvironmentObject var app: Studio
     @Local var drop = false
-    var header: some View {
-        HStack(spacing: 13) {
-            Text(app.page.rawValue).font(.system(size: 26, weight: .bold))
-            Spacer()
-            if app.page.collection {
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").foregroundStyle(Color.soft)
-                    TextField("Video ara", text: $app.query).textFieldStyle(.plain).font(.system(size: 13))
-                    if !app.query.isEmpty {
-                        Button {
-                            app.query = ""
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                        }.buttonStyle(.plain)
-                    }
-                }.padding(.horizontal, 12).frame(width: 172, height: 35)
-                    .background(Color.tile, in: RoundedRectangle(cornerRadius: 11))
-                    .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color.edge))
-            }
-            Button(action: app.choose) { Label("Video ekle", systemImage: "plus") }.buttonStyle(
-                PerdeButton(primary: true)
-            )
-            .disabled(app.busy != nil)
-        }.padding(.top, 36).padding(.bottom, 21).padding(.horizontal, 29)
-    }
     var body: some View {
         ZStack {
             Color.night
-            HStack(spacing: 0) {
-                Rail()
-                Rectangle().fill(Color.edge).frame(width: 1)
-                GeometryReader { g in
-                    VStack(spacing: 0) {
-                        header
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 0) {
-                                switch app.page {
-                                case .desktop: DesktopControls()
-                                case .lock: LockControls()
-                                case .setup: SetupControls()
-                                default: LibraryPage(height: g.size.height)
-                                }
-                            }.padding(.horizontal, 29).padding(.vertical, 2).padding(.bottom, 28).frame(
+            RadialGradient(
+                colors: [Color(red: 0.09, green: 0.17, blue: 0.24), .clear], center: .topLeading, startRadius: 0,
+                endRadius: 715
+            ).allowsHitTesting(false)
+            GeometryReader { g in
+                VStack(spacing: 0) {
+                    Toolbar()
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            if !app.page.collection {
+                                Text(app.page.rawValue).font(.system(size: 26, weight: .bold)).padding(
+                                    .bottom, 19)
+                            }
+                            switch app.page {
+                            case .desktop: DesktopControls()
+                            case .lock: LockControls()
+                            case .setup: SetupControls()
+                            default: LibraryPage(height: g.size.height)
+                            }
+                        }.frame(maxWidth: app.page.collection ? .infinity : 890, alignment: .leading)
+                            .padding(.horizontal, 26).padding(.vertical, 2).padding(.bottom, 28).frame(
                                 maxWidth: .infinity)
-                        }.id(app.page)
-                    }
+                    }.id(app.page.collection ? Page.library : app.page)
                 }
             }
-            if app.enlarged {
+            if app.enlarged && app.page.collection {
                 Hero(movie: app.current, big: true)
             }
             if drop {

@@ -1,30 +1,45 @@
 import SwiftUI
 
-@main struct PerdeApp {
-    @MainActor static func main() {
-        let app = NSApplication.shared
-        let delegate = Coordinator()
-        app.delegate = delegate
-        app.setActivationPolicy(.regular)
-        withExtendedLifetime(delegate) { app.run() }
+#if !PERDE_TESTS
+    @main struct PerdeApp {
+        @MainActor static func main() {
+            let app = NSApplication.shared
+            let delegate = Coordinator()
+            app.delegate = delegate
+            app.setActivationPolicy(.accessory)
+            withExtendedLifetime(delegate) { app.run() }
+        }
     }
-}
+
+#endif
 
 @MainActor final class Coordinator: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
     var studio: Studio!
     var main: NSWindow!
     var status: NSStatusItem!
-    var barMenu = NSMenu()
+    let panel = NSPopover()
+    private let shortcuts = NSMenu()
     var playback = NSMenu(title: "Oynatma")
     var incoming: [URL] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.appearance = NSAppearance(named: .darkAqua)
-        studio = Studio()
+        start(Studio())
+    }
+    func start(_ model: Studio) {
+        studio = model
         setupMenus()
+        studio.start()
+        if !incoming.isEmpty {
+            show()
+            studio.insert(incoming)
+            incoming = []
+        }
+    }
+    private func buildWindow() {
         main = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1100, height: 730),
-            styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
+            contentRect: NSRect(x: 0, y: 0, width: 1100, height: 740),
+            styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
         main.title = "Perde"
         main.isReleasedWhenClosed = false
@@ -38,13 +53,7 @@ import SwiftUI
         main.contentView = host
         main.delegate = self
         main.center()
-        main.setFrameAutosaveName("PerdeMain")
-        studio.start()
-        show()
-        if !incoming.isEmpty {
-            studio.insert(incoming)
-            incoming = []
-        }
+        if !studio.testing { main.setFrameAutosaveName("PerdeMain") }
     }
     @discardableResult func add(
         _ menu: NSMenu, _ text: String, _ action: Selector, _ key: String = "", target: AnyObject? = nil
@@ -82,12 +91,44 @@ import SwiftUI
         NSApp.mainMenu = root
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         status.button?.image = NSImage(systemSymbolName: "play.rectangle", accessibilityDescription: "Perde")
-        status.button?.toolTip = "Perde"
-        barMenu.delegate = self
-        status.menu = barMenu
+        status.button?.toolTip = "Perde • Hızlı ayarlar"
+        status.button?.image?.isTemplate = true
+        status.button?.target = self
+        status.button?.action = #selector(togglePanel)
+        status.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        shortcuts.delegate = self
+        panel.behavior = .transient
+        panel.animates = false
+        panel.appearance = NSAppearance(named: .darkAqua)
+        let view = QuickPanel(
+            open: { [weak self] page in
+                self?.open(page)
+            }, add: { [weak self] in self?.insert() }, quit: { NSApp.terminate(nil) })
+        panel.contentViewController = NSHostingController(rootView: view.environmentObject(studio))
+        panel.contentSize = QuickPanel.size
+    }
+    @objc func togglePanel() {
+        guard let button = status.button else {
+            show()
+            return
+        }
+        if NSApp.currentEvent?.type == .rightMouseUp {
+            panel.close()
+            shortcuts.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY), in: button)
+        } else if panel.isShown {
+            panel.close()
+        } else {
+            panel.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            panel.contentViewController?.view.window?.makeKey()
+        }
+    }
+    func open(_ page: Page) {
+        studio.enlarged = false
+        studio.page = page
+        show()
     }
     func menuNeedsUpdate(_ menu: NSMenu) {
-        guard menu === barMenu else { return }
+        guard menu === shortcuts else { return }
         menu.removeAllItems()
         add(menu, "Perde’yi göster", #selector(show))
         add(menu, "Video ekle…", #selector(insert))
@@ -111,11 +152,13 @@ import SwiftUI
             incoming += urls
             return
         }
+        studio.enlarged = false
         show()
         studio.insert(urls)
     }
-    @objc func close() { main.performClose(nil) }
+    @objc func close() { main?.performClose(nil) }
     @objc func insert() {
+        studio.enlarged = false
         show()
         studio.choose()
     }
@@ -133,9 +176,10 @@ import SwiftUI
     @objc func next() { studio.next() }
     @objc func stop() { studio.stop() }
     @objc func show() {
-        guard let main else { return }
+        panel.close()
+        if main == nil { buildWindow() }
         NSApp.activate(ignoringOtherApps: true)
-        if main.isMiniaturized { main.deminiaturize(nil) }
+
         main.makeKeyAndOrderFront(nil)
         studio.visible = true
     }

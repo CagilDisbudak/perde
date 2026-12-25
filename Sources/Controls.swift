@@ -269,7 +269,7 @@ struct SetupControls: View {
                 Setting("Masaüstünü duraklat veya sürdür") { Text("⌘ P").foregroundStyle(Color.soft) }
                 Setting("Sonraki video") { Text("⌘ →").foregroundStyle(Color.soft) }
                 Text(
-                    "Pencereyi kapattığında Perde menü çubuğunda çalışmaya devam eder. Uygulamadan çıkmak için ⌘ Q kullan."
+                    "Üst menü çubuğundaki oynatma simgesine tıklayarak hızlı ayarları aç. Perde’den çıkmak için panelin güç düğmesini veya ⌘ Q kısayolunu kullan."
                 ).foregroundStyle(Color.soft).font(.caption)
             }
         }

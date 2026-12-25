@@ -1,13 +1,22 @@
 # Perde · Mac için video duvar kâğıdı
 
-**Hızlı başlangıç**  
-Perde.app’i aç, hazır videolardan birini seç ve **Masaüstüne uygula** düğmesine tıkla. Kendi videonu kullanmak için **Video ekle** düğmesine bas veya dosyayı pencereye bırak. MP4, MOV ve M4V içinde macOS’in oynatabildiği videolar desteklenir.
+## Üst menü çubuğundan başla
+
+Perde.app’i açınca yalnızca üst menü çubuğunda bir oynatma simgesi belirir. Dock’ta simge veya otomatik açılan bir kitaplık penceresi yoktur. Önceki sürüm açıksa güncellemeden önce Perde’den çık. Ayarların ve kitaplığın korunur.
+
+- **Sol tık** hızlı paneli açar. Tekrar tıklayarak veya panelin dışına tıklayarak kapatabilirsin.
+- **Video adına tıkla** ve listeden bir video seç. Video doğrudan masaüstüne uygulanır. Ortadaki oynat düğmesi seçili videoyu başlatır veya duraklatır. Kare düğme masaüstü videosunu kapatır.
+- **Karartma, ses, hız, yerleşim ve otomatik geçiş** ayarları doğrudan masaüstüne uygulanır. Ses parçası olmayan videoların ses kontrolü pasiftir.
+- **Sağ tık** kısa komut menüsünü açar. Simgeye erişemezsen çalışan Perde’yi Finder’dan yeniden açarak kitaplığa ulaşabilirsin.
+- **Güç düğmesi** Perde’yi kapatır. Kitaplık penceresini kapatmak ise masaüstü videosunu durdurmaz.
+
+**Kitaplığı aç** düğmesine bas, hazır videolardan birini seç ve **Masaüstüne uygula** düğmesine tıkla. Kendi videonu kullanmak için **Video ekle** düğmesine bas veya dosyayı pencereye bırak. MP4, MOV ve M4V içinde macOS’in oynatabildiği videolar desteklenir.
 
 ## Masaüstü
 
 - **Masaüstü** bölümünde tüm ekranları veya tek bir ekranı seç. Videoyu doldurabilir, sığdırabilir veya esnetebilirsin. Hızı, karartmayı ve ses düzeyini buradan değiştir. İlk açılışta ses kapalıdır. Önizleme her zaman sessizdir.
 - **Otomatik geçiş** için bir süre belirle. Sıralı veya karışık oynatmayı seçebilirsin. Kalp simgesini kullanarak oluşturduğun favorileri ayrı bir oynatma listesi olarak kullanabilirsin.
-- **Ayarlar** bölümünden pilde, düşük güç modunda veya masaüstü görünmüyorken oynatmayı duraklat. Oturum açıldığında otomatik başlatmayı kullanmak istiyorsan önce Perde.app’i Uygulamalar klasörüne taşı.
+- Sağ üstteki dişli simgesinden ulaşacağın **Ayarlar** bölümünden pilde, düşük güç modunda veya masaüstü görünmüyorken oynatmayı duraklat. Oturum açıldığında otomatik başlatmayı kullanmak istiyorsan önce Perde.app’i Uygulamalar klasörüne taşı.
 - Pencereyi kapatınca masaüstü oynatımı sürer. Menü çubuğundaki oynatma simgesinden uygulamayı yeniden açabilirsin. **Masaüstü → Kapat** ile görüntüyü kaldırabilir, **⌘ Q** ile Perde’den çıkabilirsin. Daha önce seçtiğin macOS duvar kâğıdı görünür. Perde’yi yeniden açtığında etkin masaüstü seçimi hatırlanır.
 
 | Kısayol | İşlem |

@@ -8,10 +8,18 @@ func require(_ ok: Bool, _ reason: String) throws {
 }
 
 @main struct Check {
-    @MainActor static func main() async {
+    @MainActor static func main() {
+        let application = NSApplication.shared
+        application.setActivationPolicy(.accessory)
+        DispatchQueue.main.async { Task { @MainActor in await runChecks() } }
+        application.run()
+    }
+    @MainActor static func runChecks() async {
         do {
             let application = NSApplication.shared
-            application.setActivationPolicy(.prohibited)
+            try require(
+                Bundle.main.object(forInfoDictionaryKey: "LSUIElement") as? Bool == true, "Dock agent flag")
+            try require(application.activationPolicy() == .accessory, "Unexpected Dock policy")
             application.appearance = NSAppearance(named: .darkAqua)
             let folder = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
             try Storage.ensure(folder)
@@ -19,21 +27,83 @@ func require(_ ok: Bool, _ reason: String) throws {
             try Storage.ensure(root)
             let studio = Studio(testRoot: root)
             try await picture(studio, at: folder)
-            guard !CommandLine.arguments.contains("--ui") else { return }
+            try await menuTest(studio, at: folder)
+            guard !CommandLine.arguments.contains("--ui") else { exit(0) }
             try await check(studio, root: root)
             print("OK", root.path)
+            exit(0)
         } catch {
             print("FAIL", error.localizedDescription)
             exit(1)
         }
+    }
+    @MainActor static func menuTest(_ studio: Studio, at folder: URL) async throws {
+        let controller = Coordinator()
+        controller.start(studio)
+        defer { studio.shutdown() }
+        defer { NSStatusBar.system.removeStatusItem(controller.status) }
+        guard let button = controller.status.button, let view = controller.panel.contentViewController?.view
+        else {
+            throw PerdeError("No status item")
+        }
+        try require(controller.main == nil && button.image != nil, "Unexpected initial window")
+        try await Task.sleep(nanoseconds: 420_000_000)
+        try require(controller.status.isVisible && button.window?.isVisible == true, "Status item missing")
+        button.performClick(nil)
+        try await Task.sleep(nanoseconds: 350_000_000)
+        try require(
+            controller.panel.isShown && controller.main == nil, "Menu bar click did not open only the popover")
+        let original = studio.prefs
+        studio.prefs.screen = "test-disconnected"
+        studio.quickPlay()
+        try require(studio.active == Movie.demos[0], "Start")
+        studio.step(-1)
+        try require(studio.active == Movie.demos[3], "Previous")
+        studio.step(1)
+        studio.quickPlay()
+        try require(studio.active == Movie.demos[0] && studio.prefs.paused, "Next or pause")
+        studio.quickPlay()
+        try require(!studio.prefs.paused, "Resume")
+        studio.prefs.dim = 0.35
+        studio.prefs.rate = 1.25
+        studio.prefs.rotate = 15
+        let saved = try Preferences.read()
+        try require(saved.dim == 0.35 && saved.rate == 1.25 && saved.rotate == 15, "Quick settings")
+        studio.stop()
+        try require(studio.active == nil, "Stop")
+        studio.prefs = original
+        try await Task.sleep(nanoseconds: 100_000_000)
+        view.layoutSubtreeIfNeeded()
+        let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: Int(view.bounds.width) * 2,
+            pixelsHigh: Int(view.bounds.height) * 2, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+            isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        rep.size = view.bounds.size
+        view.cacheDisplay(in: view.bounds, to: rep)
+        try rep.representation(using: .png, properties: [:])!.write(
+            to: folder.appendingPathComponent("quick.png"))
+        button.performClick(nil)
+        try await Task.sleep(nanoseconds: 350_000_000)
+        try require(!controller.panel.isShown, "Menu bar click should close popover")
+        button.performClick(nil)
+        try await Task.sleep(nanoseconds: 180_000_000)
+        try require(controller.panel.isShown, "Reopen popover")
+        controller.open(.library)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        try require(
+            controller.main.isVisible && studio.visible && !controller.panel.isShown, "Library failed to open")
+        controller.close()
+        try require(!controller.main.isVisible && !studio.visible, "Library failed to close")
+        try require(NSApp.activationPolicy() == .accessory, "Dock policy changed")
+        print("PASS menu bar, no Dock, no startup window, panel open/close, controls, persistence", view.bounds)
     }
     @MainActor static func picture(_ studio: Studio, at folder: URL) async throws {
         studio.visible = false
         let host = NSHostingView(rootView: Root().environmentObject(studio))
         host.sizingOptions = []
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1100, height: 730),
-            styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
+            contentRect: NSRect(x: 0, y: 0, width: 1100, height: 740),
+            styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.titleVisibility = .hidden
@@ -45,9 +115,11 @@ func require(_ ok: Bool, _ reason: String) throws {
             try await Task.sleep(nanoseconds: 100_000_000)
             host.layoutSubtreeIfNeeded()
             let rep = NSBitmapImageRep(
-                bitmapDataPlanes: nil, pixelsWide: Int(host.bounds.width), pixelsHigh: Int(host.bounds.height),
+                bitmapDataPlanes: nil, pixelsWide: Int(host.bounds.width) * 2,
+                pixelsHigh: Int(host.bounds.height) * 2,
                 bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
                 bytesPerRow: 0, bitsPerPixel: 0)!
+            rep.size = host.bounds.size
             host.cacheDisplay(in: host.bounds, to: rep)
             try rep.representation(using: .png, properties: [:])!.write(
                 to: folder.appendingPathComponent("\(page).png"))

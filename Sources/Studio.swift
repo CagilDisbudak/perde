@@ -32,7 +32,7 @@ enum Page: String, CaseIterable, Identifiable {
     }
     @Published var query = ""
     @Published var previewRunning = true
-    @Published var visible = true
+    @Published var visible = false
     @Published var prefs: Preferences {
         didSet {
             save()
@@ -173,6 +173,17 @@ enum Page: String, CaseIterable, Identifiable {
     func stop() { prefs.active = nil }
     func pause() {
         if active == nil { use(current) } else { prefs.paused.toggle() }
+    }
+    var quickMovie: Movie { active ?? selected }
+    func quickPlay() {
+        if active == nil { activate(selected) } else { prefs.paused.toggle() }
+    }
+    func step(_ direction: Int) {
+        if let item = prefs.next(after: quickMovie.id, direction: direction) {
+            activate(item)
+        } else {
+            message = "Oynatılacak video yok. Favoriler listesini ve geçiş ayarlarını kontrol et."
+        }
     }
     func next() {
         if let item = prefs.next(after: active?.id) {
