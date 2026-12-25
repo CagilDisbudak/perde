@@ -26,6 +26,26 @@ func require(_ ok: Bool, _ reason: String) throws {
             let root = folder.appendingPathComponent(UUID().uuidString)
             try Storage.ensure(root)
             let studio = Studio(testRoot: root)
+            if CommandLine.arguments.contains("--updates") {
+                try require(Bundle.main.bundleIdentifier?.hasPrefix("local.perde.tests.updater.") == true,
+                            "Run the isolated update test via test-update.sh")
+                let controller = Coordinator()
+                controller.start(studio)
+                let updates = studio.updates
+                updates.start()
+                for _ in 0..<100 where updates.pending == nil {
+                    try await Task.sleep(nanoseconds: 100_000_000)
+                }
+                try require(updates.automatic && updates.pending != nil && updates.canCheck, "Update missing")
+                try require(controller.status.button?.toolTip?.contains(updates.pending!) == true,
+                            "Missing menu bar badge")
+                try require(!application.windows.contains { $0.isVisible && $0.canBecomeKey }, "Unexpected alert")
+                updates.check()
+                try await Task.sleep(nanoseconds: 500_000_000)
+                try require(application.windows.contains { $0.isVisible && $0.canBecomeKey }, "No install prompt")
+                print("PASS signed test feed, automatic check, badge and manual update prompt")
+                exit(0)
+            }
             try await picture(studio, at: folder)
             try await menuTest(studio, at: folder)
             guard !CommandLine.arguments.contains("--ui") else { exit(0) }

@@ -49,6 +49,7 @@ enum Page: String, CaseIterable, Identifiable {
     @Published var launch = false
     @Published var enlarged = false
     @Published var sleeping = false
+    let updates = Updates()
     let engine = Desktop()
     let catalog: Catalog
     private var ticker: Timer?

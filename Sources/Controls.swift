@@ -240,6 +240,7 @@ struct SetupControls: View {
     @EnvironmentObject var app: Studio
     var body: some View {
         VStack(spacing: 17) {
+            UpdatePanel(updates: app.updates, busy: app.busy != nil)
             Panel("Güç yönetimi") {
                 Setting("Pille çalışırken duraklat") { Toggle("Pil", isOn: $app.prefs.pauseBattery) }
                 Setting("Düşük güç modunda duraklat") { Toggle("Düşük güç", isOn: $app.prefs.lowPower) }

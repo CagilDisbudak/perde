@@ -166,6 +166,7 @@ struct QuickPanel: View {
                 Spacer()
                 icon("plus", "Video ekle", action: add).disabled(app.busy != nil)
                 icon("display", "Masaüstü ayarları") { open(.desktop) }
+                QuickUpdate(updates: app.updates).disabled(app.busy != nil)
                 icon("gearshape", "Ayarlar") { open(.setup) }
                 icon("power", "Perde’den çık", action: quit)
             }.padding(.top, 8)

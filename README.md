@@ -2,7 +2,7 @@
 
 Perde, macOS masaüstünde videoları döngüde oynatan Türkçe bir uygulamadır. Kendi MP4, MOV ve M4V dosyalarını ekleyebilir veya dört hazır 1080p videodan birini seçebilirsin.
 
-**[Perde 1.1.0’ı indir · macOS (27 MB)](https://github.com/CagilDisbudak/perde/raw/refs/heads/main/Dagitim/Perde-Mac.zip)** · [SHA-256](Dagitim/SHA256SUMS.txt) · [Kullanım kılavuzu](Kullanim.md)
+**[Perde 1.2.0’ı indir · macOS (30 MB)](https://github.com/CagilDisbudak/perde/raw/refs/heads/main/Dagitim/Perde-Mac.zip)** · [SHA-256](Dagitim/SHA256SUMS.txt) · [Kullanım kılavuzu](Kullanim.md)
 
 Eski sürüm çalışıyorsa önce Perde’den çık. ZIP dosyasını açıp **Perde.app** dosyasını Uygulamalar klasörüne taşı. Uygulama yerel olarak imzalandı. Apple noter onayı bulunmadığından macOS açılışı engelleyebilir.
 
@@ -11,6 +11,12 @@ Eski sürüm çalışıyorsa önce Perde’den çık. ZIP dosyasını açıp **P
 Perde açıldığında Dock’ta simge veya ekranda büyük bir pencere belirmez. Üst menü çubuğundaki **dikdörtgen içindeki oynatma simgesine** tıkla. Video adına tıklayarak başka bir video seçebilir, hız, ses, karartma, yerleşim ve otomatik geçişi ayarlayabilirsin. Sağ tık kısa komut menüsünü açar.
 
 <img src="Media/Hizli-Ayarlar.png" width="346" alt="Perde hızlı ayarlar paneli">
+
+## Uygulama içinden güncelleme
+
+1.0 veya 1.1 kullanıyorsan 1.2.0’ı bir kez elle kur. Bundan sonra Perde, çalışırken günde bir kez [GitHub’daki imzalı sürüm listesini](Dagitim/appcast.xml) denetler. Yeni sürüm bulunduğunda menü çubuğunda aşağı ok belirir. Hızlı paneldeki **↓** düğmesine veya **Ayarlar → Güncellemeler → Güncelle** seçeneğine tıkla. **Yükle** ve ardından **Yükle ve Yeniden Başlat** ile onayla.
+
+**Ayarlar → Güncellemeler** bölümünde otomatik denetimi kapatabilir veya **Şimdi denetle** ile istediğin zaman kontrol edebilirsin. [Sparkle](https://sparkle-project.org/documentation/) listeyi ve indirilen paketi Perde’nin açık anahtarıyla doğrular. Duvar kâğıtların Mac’inde kalır.
 
 ## Kitaplık
 
@@ -33,7 +39,7 @@ Panelde **Kitaplığı aç** düğmesine bas. Üstteki sekmelerden masaüstü ve
 
 ## Derleme
 
-macOS 27 SDK, Swift 6.4 ve Apple Command Line Tools ile derlendi. Ek paket gerekmez. Proje klasöründe aşağıdaki komutu çalıştır.
+macOS 27 SDK, Swift 6.4 ve Apple Command Line Tools ile derlendi. İlk derlemede betik, Sparkle 2.11.1’i GitHub’dan indirir, SHA-256 değerini doğrular ve uygulamaya ekler. Proje klasöründe aşağıdaki komutu çalıştır.
 
 ```sh
 bash build.sh
@@ -49,6 +55,28 @@ build/Test.app/Contents/MacOS/Perde "$PWD/build/Tests"
 ```
 
 Testler, macOS tercihleri yerine bellekte tutulan geçici bir katalog ayarı ve ayrı bir klasör kullanır. Test sırasında hızlı panel ve kitaplık kısa süreliğine açılır. Masaüstü penceresi gizli tutulur. macOS 27 ve HEVC donanım kodlayıcısı üzerinde çalıştırıldı. Görünüm testlerini ayrı çalıştırmak için test programına `--ui` ekle. Testler Sistem Ayarları’ndaki gerçek katalog görünürlüğünü veya kilit animasyonunu doğrulamaz.
+
+Güncelleme testleri için şu komutları kullan.
+
+```sh
+swift Tests/VerifyRelease.swift Dagitim
+bash test-update.sh
+```
+
+İlk komut listedeki sürümü, GitHub adresini, uzunluğu ve iki imzayı doğrular. İkinci komut Python 3 ile yalnızca 127.0.0.1 üzerinde geçici bir sunucu açar. Test kopyasına ayrı bir uygulama kimliği ve geçici bir anahtar verir. Otomatik denetimi, simgeyi ve kurulum penceresini sınar. Üretim anahtarı gerekmez.
+
+## Yeni sürüm yayımlama
+
+1. `Info.plist` içinde hem `CFBundleShortVersionString` hem de sayısal `CFBundleVersion` değerini yükselt. `Notes.txt` dosyasına sürüm notunu yaz ve README’deki indirme bilgisini güncelle.
+2. `bash build.sh` ve `bash test.sh` çalıştır. Yerel testlerden sonra `bash release.sh` ile paketi ve imzalı listeyi oluştur. Bu adım, ilk sürümde kullanılan Mac Anahtar Zinciri’ndeki `local.perde.video.updates` imzalama anahtarını gerektirir. Özel anahtarı depoya ekleme.
+3. `bash test-update.sh` ile dene. Üretilen `Dagitim` dosyalarını değişikliklerle birlikte commit et. İmzalanan XML veya ZIP dosyasını sonradan düzenleme.
+4. Sürüm numarasının başına `v` ekleyerek aynı commit’i etiketle ve etiketi ana dalla birlikte gönder. Paket adresi bu etikete bağlıdır. Yalnızca GitHub etiketi oluşturmak otomatik güncelleme yayımlamaz.
+
+```sh
+tag="v$(plutil -extract CFBundleShortVersionString raw Info.plist)"
+git tag -a "$tag" -m "Perde $tag"
+git push --atomic origin main "refs/tags/$tag"
+```
 
 ## Dizinler
 

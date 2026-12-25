@@ -2,7 +2,7 @@
 
 ## Üst menü çubuğundan başla
 
-Perde.app’i açınca yalnızca üst menü çubuğunda bir oynatma simgesi belirir. Dock’ta simge veya otomatik açılan bir kitaplık penceresi yoktur. Önceki sürüm açıksa güncellemeden önce Perde’den çık. Ayarların ve kitaplığın korunur.
+Perde.app’i açınca yalnızca üst menü çubuğunda bir oynatma simgesi belirir. Dock’ta simge veya otomatik açılan bir kitaplık penceresi yoktur. Eski bir sürümden elle geçiyorsan önce Perde’den çık. Ayarların ve kitaplığın korunur.
 
 - **Sol tık** hızlı paneli açar. Tekrar tıklayarak veya panelin dışına tıklayarak kapatabilirsin.
 - **Video adına tıkla** ve listeden bir video seç. Video doğrudan masaüstüne uygulanır. Ortadaki oynat düğmesi seçili videoyu başlatır veya duraklatır. Kare düğme masaüstü videosunu kapatır.
@@ -11,6 +11,15 @@ Perde.app’i açınca yalnızca üst menü çubuğunda bir oynatma simgesi beli
 - **Güç düğmesi** Perde’yi kapatır. Kitaplık penceresini kapatmak ise masaüstü videosunu durdurmaz.
 
 **Kitaplığı aç** düğmesine bas, hazır videolardan birini seç ve **Masaüstüne uygula** düğmesine tıkla. Kendi videonu kullanmak için **Video ekle** düğmesine bas veya dosyayı pencereye bırak. MP4, MOV ve M4V içinde macOS’in oynatabildiği videolar desteklenir.
+
+## Güncellemeler
+
+1.0 ve 1.1 sürümleri için 1.2.0’ı bir kez elle yükle. ZIP’i açıp **Perde.app** dosyasını Uygulamalar klasörüne taşı ve oradan başlat.
+
+- Perde ilk açılışta ve çalışırken yaklaşık günde bir kez GitHub’daki imzalı sürüm listesini denetler. Yeni sürüm varsa menü çubuğundaki oynatma simgesi aşağı oka dönüşür.
+- Hızlı paneldeki **daire içindeki aşağı oka** tıkla. Alternatif olarak menü çubuğu simgesine sağ tıkla veya **Ayarlar → Güncellemeler** bölümünü aç.
+- Sürüm notlarını okuyup **Yükle**’ye tıkla. İndirme ve doğrulama bitince **Yükle ve Yeniden Başlat**’ı seç. Yalnızca Perde yeniden başlar.
+- **Güncellemeleri otomatik denetle** seçeneğini kapatsan bile **Şimdi denetle** çalışır. Kontrol için internet gerekir. Videoların GitHub’a gönderilmez.
 
 ## Masaüstü
 

@@ -1,0 +1,21 @@
+<?xml version="1.0" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Perde</title>
+        <sparkle:bundleIdentifier>local.perde.video</sparkle:bundleIdentifier>
+        <item>
+            <title>1.2.0</title>
+            <pubDate>Fri, 25 Dec 2026 13:17:46 +0300</pubDate>
+            <sparkle:version>3</sparkle:version>
+            <sparkle:shortVersionString>1.2.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="plain-text"><![CDATA[Perde artık GitHub’da yeni sürüm olup olmadığını otomatik denetliyor. Menü çubuğundan veya Ayarlar’dan güncellemeyi başlatabilirsin.
+]]></description>
+            <enclosure url="https://raw.githubusercontent.com/CagilDisbudak/perde/refs/tags/v1.2.0/Dagitim/Perde-Mac.zip" length="29788743" type="application/octet-stream" sparkle:edSignature="32TjL1ytQSQgnOy69CRiEYib7IVj/E05KfMwn1jRXApGOi0whJaT37hzqH0BuZ23K2rgX3WqU5tgazieEQVjBw=="></enclosure>
+        </item>
+    </channel>
+</rss><!-- sparkle-signatures:
+edSignature: SRkxU1I2e5bZLXhiot9HbFKID9ccRskmeNgQXAheSs1GZ7OFubMn/x1bTphIkmFwfgbnGamLOqos7OOTl9X3Bw==
+length: 1359
+-->

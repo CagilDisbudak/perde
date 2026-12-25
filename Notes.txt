@@ -1,0 +1,1 @@
+Perde artık GitHub’da yeni sürüm olup olmadığını otomatik denetliyor. Menü çubuğundan veya Ayarlar’dan güncellemeyi başlatabilirsin.

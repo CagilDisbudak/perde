@@ -13,7 +13,10 @@ import SwiftUI
 
 #endif
 
-@MainActor final class Coordinator: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
+@MainActor final class Coordinator: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate, NSMenuItemValidation {
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        item.action != #selector(checkUpdates) || (studio.busy == nil && studio.updates.canCheck)
+    }
     var studio: Studio!
     var main: NSWindow!
     var status: NSStatusItem!
@@ -29,6 +32,9 @@ import SwiftUI
     func start(_ model: Studio) {
         studio = model
         setupMenus()
+        studio.updates.beforeCheck = { [weak self] in self?.panel.close() }
+        studio.updates.onPending = { [weak self] version in self?.updateStatus(version) }
+        if !studio.testing { studio.updates.start() }
         studio.start()
         if !incoming.isEmpty {
             show()
@@ -68,6 +74,7 @@ import SwiftUI
         root.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = app
         add(app, "Perde’yi göster", #selector(show))
         add(app, "Ayarlar…", #selector(settings), ",")
+        add(app, "Güncellemeleri denetle…", #selector(checkUpdates))
         app.addItem(.separator())
         add(app, "Perde’yi gizle", #selector(NSApplication.hide(_:)), "h", target: NSApp)
         add(app, "Perde’den çık", #selector(NSApplication.terminate(_:)), "q", target: NSApp)
@@ -90,9 +97,7 @@ import SwiftUI
         add(playback, "Kilit ekranı…", #selector(lock))
         NSApp.mainMenu = root
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        status.button?.image = NSImage(systemSymbolName: "play.rectangle", accessibilityDescription: "Perde")
-        status.button?.toolTip = "Perde • Hızlı ayarlar"
-        status.button?.image?.isTemplate = true
+        updateStatus(nil)
         status.button?.target = self
         status.button?.action = #selector(togglePanel)
         status.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -106,6 +111,17 @@ import SwiftUI
             }, add: { [weak self] in self?.insert() }, quit: { NSApp.terminate(nil) })
         panel.contentViewController = NSHostingController(rootView: view.environmentObject(studio))
         panel.contentSize = QuickPanel.size
+    }
+    func updateStatus(_ version: String?) {
+        let title = version.map { "Perde \($0) hazır" } ?? "Perde • Hızlı ayarlar"
+        let symbol = version == nil ? "play.rectangle" : "arrow.down.circle.fill"
+        status.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
+        status.button?.image?.isTemplate = true
+        status.button?.toolTip = title
+    }
+    @objc func checkUpdates() {
+        guard studio.busy == nil else { return }
+        studio.updates.check()
     }
     @objc func togglePanel() {
         guard let button = status.button else {
@@ -144,6 +160,7 @@ import SwiftUI
         }
         add(menu, "Kilit ekranı…", #selector(lock))
         add(menu, "Ayarlar…", #selector(settings))
+        add(menu, studio.updates.actionTitle, #selector(checkUpdates))
         menu.addItem(.separator())
         add(menu, "Perde’den çık", #selector(NSApplication.terminate(_:)), "q", target: NSApp)
     }
