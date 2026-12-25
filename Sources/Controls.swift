@@ -135,10 +135,11 @@ struct DesktopControls: View {
 
 struct LockControls: View {
     @EnvironmentObject var app: Studio
+    @Local private var linking = false
     @Local private var adding = false
     @Local private var deleting: Entry?
     var body: some View {
-        let movie = app.selected
+        let movie = app.lockMovie
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 21) {
                 ZStack {
@@ -155,7 +156,10 @@ struct LockControls: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("SEÇİLEN VİDEO").tracking(1.3).font(.system(size: 10, weight: .bold)).foregroundStyle(
                         Color.ice)
-                    Picker("Video", selection: $app.prefs.selected) {
+                    Picker("Video", selection: Binding(get: { movie.id }, set: {
+                        if app.prefs.pinnedLockID != nil { app.prefs.pinnedLockID = $0 }
+                        else { app.prefs.selected = $0 }
+                    })) {
                         ForEach(app.movies) { Text($0.title).tag($0.id) }
                     }.labelsHidden().frame(maxWidth: 285, alignment: .leading)
                     Text(movie.detail).font(.system(size: 12)).foregroundStyle(Color.soft)
@@ -163,7 +167,26 @@ struct LockControls: View {
                 }
             }.padding(.bottom, 5)
             if Catalog.supported {
-                Panel("macOS duvar kâğıdı kataloğu") {
+                Panel("Kilit ekranı videosu") {
+                    Setting("Seçtiğim videoyu takip et", "Kapattığında yukarıdan kilit ekranı için ayrı bir video seçebilirsin.") {
+                        Toggle("Videoyu takip et", isOn: Binding(
+                            get: { app.prefs.pinnedLockID == nil },
+                            set: { app.prefs.pinnedLockID = $0 ? nil : movie.id }))
+                    }
+                    Text("Bir kez Sistem Ayarları → Duvar Kâğıdı → Ekran Koruyucu → Özel içinden “Perde • Seçili video”yu seç. Sonraki seçimler ekran koruyucu yeniden başladığında geçerli olur.")
+                        .fixedSize(horizontal: false, vertical: true).foregroundStyle(Color.soft)
+                    HStack {
+                        if !app.linkedInstalled {
+                            Button("Perde’yi kataloğa ekle") { linking = true }
+                                .buttonStyle(PerdeButton(primary: true))
+                        }
+                        Button("Sistem Ayarları’nı aç", action: app.openSystem).buttonStyle(PerdeButton())
+                        if !app.lockStatus.isEmpty {
+                            Text(app.lockStatus).font(.caption).foregroundStyle(Color.ice)
+                        }
+                    }
+                }
+                Panel("Tek bir videoyu ayrıca ekle") {
                     Text(
                         "Önce videoyu ekle. Ardından Sistem Ayarları → Duvar Kâğıdı → Perde bölümünde videoyu seç. Ekran koruyucuyu Otomatik yap."
                     ).fixedSize(horizontal: false, vertical: true).lineSpacing(3)
@@ -216,6 +239,12 @@ struct LockControls: View {
                 "Parola ekranını ve kilit süresini macOS yönetir. Bu seçenekler Mac açılışındaki ilk giriş ekranını değiştirmez."
             ).foregroundStyle(Color.soft).font(.caption).fixedSize(horizontal: false, vertical: true)
         }.disabled(app.busy != nil)
+            .alert("Seçili video kataloğa eklensin mi?", isPresented: $linking) {
+                Button("Vazgeç", role: .cancel) {}
+                Button("Ekle ve yenile") { app.syncLockVideo(install: true) }
+            } message: {
+                Text("Perde kişisel kataloğu etkinleştirip duvar kâğıdı hizmetini bir kez yeniler. Sonraki seçimlerde yalnızca video ve önizleme dosyalarını değiştirir.")
+            }
             .alert("“\(movie.title)” kataloğa eklensin mi?", isPresented: $adding) {
                 Button("Vazgeç", role: .cancel) {}
                 Button("Ekle ve yenile") { app.prepare(movie) }

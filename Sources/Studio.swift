@@ -45,6 +45,9 @@ enum Page: String, CaseIterable, Identifiable {
                 return
             }
             save()
+            if prefs.selected != oldValue.selected || prefs.pinnedLockID != oldValue.pinnedLockID {
+                syncLockVideo()
+            }
             if prefs.active != oldValue.active || prefs.screen != oldValue.screen
                 || prefs.paused != oldValue.paused || prefs.rate != oldValue.rate
                 || prefs.scale != oldValue.scale || prefs.pauseBattery != oldValue.pauseBattery
@@ -61,6 +64,9 @@ enum Page: String, CaseIterable, Identifiable {
     @Published var pauseReason: String?
     @Published var screens: [NSScreen] = []
     @Published var entries: [Entry] = []
+    @Published var lockStatus = ""
+    private var lockTask: Task<Void, Never>?
+    private var lastLockID: String?
     @Published var busy: String?
     @Published var fraction: Double?
     @Published var launch = false
@@ -131,6 +137,7 @@ enum Page: String, CaseIterable, Identifiable {
         }
         engine.onSpaceChange = { [weak self] in self?.scheduleSpaceCheck() }
         engine.observe()
+        syncLockVideo()
         apply()
         scheduleSpaceCheck()
     }
@@ -266,6 +273,7 @@ enum Page: String, CaseIterable, Identifiable {
         var p = prefs
         if p.active == movie.id { p.active = nil }
         if p.selected == movie.id { p.selected = "kuzey" }
+        if p.pinnedLockID == movie.id { p.pinnedLockID = nil }
         p.custom.removeAll { $0.id == movie.id }
         p.favorites.remove(movie.id)
         do {
@@ -331,6 +339,7 @@ enum Page: String, CaseIterable, Identifiable {
         if pendingSave != nil { save() }
         rotation.stop()
         spaceCheck?.cancel()
+        lockTask?.cancel()
         syncBackdrop(nil)
         cancel()
         engine.shutdown()
@@ -344,6 +353,39 @@ enum Page: String, CaseIterable, Identifiable {
         } catch {
             message =
                 "Otomatik açılış ayarlanamadı. Uygulamayı Uygulamalar klasörüne taşıyıp tekrar dene. \(error.localizedDescription)"
+        }
+    }
+    var lockMovie: Movie { prefs.pinnedLockID.flatMap { movie(id: $0) } ?? selected }
+    var linkedInstalled: Bool { entries.contains { $0.source == Catalog.linkedSource } && catalog.enabled }
+    func syncLockVideo(install: Bool = false) {
+        lockTask?.cancel()
+        guard install || linkedInstalled else { return }
+        let item = lockMovie
+        if !install && lastLockID == item.id {
+            lockStatus = "Hazır • " + item.title
+            return
+        }
+        lockStatus = "Hazırlanıyor • " + item.title
+        lockTask = Task { [weak self] in
+            let file = Storage.root.appendingPathComponent(UUID().uuidString + ".mov")
+            defer { try? FileManager.default.removeItem(at: file) }
+            do {
+                if !install { try await Task.sleep(for: .milliseconds(350)) }
+                try Storage.ensure(Storage.root)
+                try await Prepare.prepare(item, to: file) { _ in }
+                let image = try await Prepare.thumbnail(item)
+                try Task.checkCancellation()
+                guard let self, self.lockMovie.id == item.id, install || self.linkedInstalled else { return }
+                try self.catalog.install(item, file: file, png: image, linked: true)
+                self.lastLockID = item.id
+                self.lockStatus = "Hazır • " + item.title
+                if install {
+                    self.loadCatalog()
+                    self.refresh()
+                }
+            } catch {
+                if !Task.isCancelled { self?.lockStatus = error.localizedDescription }
+            }
         }
     }
     func loadCatalog() {
@@ -395,6 +437,11 @@ enum Page: String, CaseIterable, Identifiable {
     func uninstall(_ entry: Entry) {
         do {
             try catalog.remove(entry)
+            if entry.source == Catalog.linkedSource {
+                lockTask?.cancel()
+                lastLockID = nil
+                lockStatus = ""
+            }
             loadCatalog()
             refresh()
         } catch { message = error.localizedDescription }

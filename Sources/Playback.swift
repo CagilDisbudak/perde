@@ -7,6 +7,11 @@ import SwiftUI
     private var loop: AVPlayerLooper?
     private var observer: NSKeyValueObservation?
     private let shade = CALayer()
+    private let cover = CALayer()
+    private let surface = AVPlayerLayer()
+    private var readiness: NSKeyValueObservation?
+    private var deferredPause: Task<Void, Never>?
+    private(set) var showingCover = true
     private var source: URL?
     var failure: ((String) -> Void)?
     private var running = false
@@ -14,7 +19,7 @@ import SwiftUI
     private var gravity: Scale?
     private var lastVolume: Float?
     private var lastDim: Float = 0
-    override func makeBackingLayer() -> CALayer { AVPlayerLayer() }
+    override func makeBackingLayer() -> CALayer { CALayer() }
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
@@ -22,23 +27,53 @@ import SwiftUI
         player.preventsDisplaySleepDuringVideoPlayback = false
         player.isMuted = true
         layer?.backgroundColor = NSColor.black.cgColor
-        (layer as? AVPlayerLayer)?.player = player
+        layer?.masksToBounds = true
+        layer?.addSublayer(cover)
+        layer?.addSublayer(surface)
+        surface.backgroundColor = NSColor.clear.cgColor
+        surface.opacity = 0
         shade.backgroundColor = NSColor.black.cgColor
         shade.opacity = 0
         layer?.addSublayer(shade)
+        updateFrames()
     }
     required init?(coder: NSCoder) { nil }
     override func layout() {
         super.layout()
+        updateFrames()
+    }
+    private func updateFrames() {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        cover.frame = bounds
+        surface.frame = bounds
         shade.frame = bounds
         CATransaction.commit()
     }
-    func configure(_ url: URL, scale: Scale, rate: Double, dim: Double, volume: Double, playing: Bool) {
+    private func showCover(_ value: Bool) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        showingCover = value
+        surface.opacity = value ? 0 : 1
+        CATransaction.commit()
+    }
+    func configure(_ url: URL, scale: Scale, rate: Double, dim: Double, volume: Double, playing: Bool,
+                   temporarilyCovered: Bool = false) {
         if source != url {
             stop()
             source = url
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            let poster = url.deletingPathExtension().appendingPathExtension("jpg")
+            cover.contents = NSImage(contentsOf: poster)?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+            surface.player = player
+            CATransaction.commit()
+            readiness = surface.observe(\.isReadyForDisplay, options: [.initial, .new]) { [weak self] _, _ in
+                DispatchQueue.main.async {
+                    guard let self, self.source == url else { return }
+                    self.showCover(!self.ready)
+                }
+            }
             let item = AVPlayerItem(url: url)
             let looper = AVPlayerLooper(player: player, templateItem: item)
             loop = looper
@@ -52,9 +87,28 @@ import SwiftUI
         }
         if gravity != scale {
             gravity = scale
-            (layer as? AVPlayerLayer)?.videoGravity = scale.gravity
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            surface.videoGravity = scale.gravity
+            cover.contentsGravity = scale == .fill ? .resizeAspectFill : scale == .fit ? .resizeAspect : .resize
+            CATransaction.commit()
         }
         adjustLevels(dim: dim, volume: volume)
+        // Space animations briefly occlude both desktops. Do not tear down playback mid-swipe.
+        if temporarilyCovered && running && !playing {
+            if deferredPause == nil {
+                deferredPause = Task { [weak self] in
+                    do { try await Task.sleep(for: .milliseconds(850)) } catch { return }
+                    guard let self else { return }
+                    self.deferredPause = nil
+                    self.running = false
+                    self.player.pause()
+                }
+            }
+            return
+        }
+        deferredPause?.cancel()
+        deferredPause = nil
         if running != playing || rate != speed {
             running = playing
             speed = rate
@@ -80,6 +134,11 @@ import SwiftUI
     }
     func stop() {
         guard source != nil else { return }
+        deferredPause?.cancel()
+        deferredPause = nil
+        readiness = nil
+        showCover(true)
+        surface.player = nil
         observer = nil
         player.pause()
         loop?.disableLooping()
@@ -89,7 +148,7 @@ import SwiftUI
         source = nil
     }
     var playbackTime: Double { player.currentTime().seconds }
-    var ready: Bool { (layer as? AVPlayerLayer)?.isReadyForDisplay == true }
+    var ready: Bool { surface.isReadyForDisplay }
 }
 
 struct Film: NSViewRepresentable {
@@ -284,13 +343,17 @@ final class BackgroundWindow: NSWindow {
                 window = BackgroundWindow(screen: screen)
                 window.film.failure = onError
                 windows[key] = window
-                window.orderFrontRegardless()
             }
             let play = !prefs.pauseHidden || window.occlusionState.contains(.visible)
             visible = visible || play
             window.film.configure(
                 movie.url, scale: prefs.scale, rate: prefs.rate, dim: prefs.dim,
-                volume: sound && play ? prefs.volume : 0, playing: play && reason == nil)
+                volume: sound && play ? prefs.volume : 0, playing: play && reason == nil,
+                temporarilyCovered: !play && reason == nil)
+            if !window.isVisible {
+                window.contentView?.layoutSubtreeIfNeeded()
+                window.orderFrontRegardless()
+            }
             if play && sound {
                 audioWindow = window
                 sound = false

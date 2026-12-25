@@ -340,6 +340,36 @@ func require(_ ok: Bool, _ reason: String) throws {
         }
         try require(try Data(contentsOf: file.url) == Data(contentsOf: fixture), "Source changed")
         print("PASS isolated catalog add, deduplicate, retain originals, guard in-use, remove, restore")
+        try require(studio.prefs.pinnedLockID == nil, "Lock follow default")
+        studio.select(sample)
+        studio.syncLockVideo(install: true)
+        func waitForLock(_ movie: Movie) async throws {
+            for _ in 0..<100 {
+                if studio.lockStatus == "Hazır • " + movie.title { return }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            throw PerdeError("Lock update failed " + studio.lockStatus)
+        }
+        try await waitForLock(sample)
+        let link = try catalog.entries()[0]
+        let linkedFile = base.appendingPathComponent("videos/" + link.id.uuidString + ".mov")
+        try require(link.source == Catalog.linkedSource, "Missing linked entry")
+        studio.select(Movie.demos[1])
+        studio.select(Movie.demos[2])
+        try await waitForLock(Movie.demos[2])
+        try require(try Data(contentsOf: linkedFile) == Data(contentsOf: Movie.demos[2].url), "Stale lock file")
+        studio.prefs.pinnedLockID = Movie.demos[2].id
+        studio.prefs.screen = "test-disconnected"
+        studio.activate(sample)
+        try await Task.sleep(for: .milliseconds(450))
+        try require(studio.lockMovie == Movie.demos[2], "Pinned video lost")
+        studio.prefs.pinnedLockID = nil
+        try await waitForLock(sample)
+        try require(try Data(contentsOf: linkedFile) == Data(contentsOf: sample.url), "Unpin failed")
+        try require(try catalog.entries().count == 1, "Duplicate follow entries")
+        studio.uninstall(link)
+        studio.stop()
+        print("PASS isolated lock synchronization, latest selection, pin and unpin")
         let saver = root.appendingPathComponent("Perde.saver")
         let silent = root.appendingPathComponent("Silent.mov")
         try await Prepare.forSaver(file, to: silent)
@@ -370,7 +400,10 @@ func require(_ ok: Bool, _ reason: String) throws {
                 && background.level.rawValue < Int(CGWindowLevelForKey(.desktopIconWindow)), "Wrong window level")
         let film = background.film
         film.configure(file.url, scale: .fill, rate: 1, dim: 0, volume: 0, playing: true)
+        try require(film.showingCover && film.layer?.sublayers?.first?.contents != nil, "Missing first-frame cover")
         try await Task.sleep(nanoseconds: 750_000_000)
+        try require(film.ready && !film.showingCover, "Cover did not yield to the video")
+        try require(film.layer?.sublayers?.first?.frame == film.bounds, "Cover not sized to the desktop")
         let t = film.playbackTime
         try require(t > 0.15, "Playback stopped")
         try await Task.sleep(nanoseconds: 620_000_000)
@@ -383,6 +416,22 @@ func require(_ ok: Bool, _ reason: String) throws {
         film.configure(file.url, scale: .fit, rate: 1.25, dim: 0, volume: 0, playing: true)
         try await Task.sleep(nanoseconds: 200_000_000)
         try require(film.playbackTime > paused + 0.1, "Resume")
+        film.configure(sample.url, scale: .fill, rate: 1, dim: 0, volume: 0, playing: true)
+        try require(film.showingCover && film.layer?.sublayers?.first?.contents != nil, "No cover on swap")
+        try await Task.sleep(for: .milliseconds(450))
+        let start = film.playbackTime
+        film.configure(sample.url, scale: .fill, rate: 1, dim: 0, volume: 0, playing: false, temporarilyCovered: true)
+        try await Task.sleep(for: .milliseconds(240))
+        try require(film.playbackTime > start + 0.1, "Short occlusion paused player")
+        film.configure(sample.url, scale: .fill, rate: 1, dim: 0, volume: 0, playing: true)
+        try await Task.sleep(for: .milliseconds(920))
+        try require(film.playbackTime > start + 1, "Deferred pause not canceled")
+        film.configure(sample.url, scale: .fill, rate: 1, dim: 0, volume: 0, playing: false, temporarilyCovered: true)
+        try await Task.sleep(for: .milliseconds(1050))
+        let stopped = film.playbackTime
+        try await Task.sleep(for: .milliseconds(180))
+        try require(abs(film.playbackTime - stopped) < 0.05, "Covered desktop kept playing")
+        print("PASS first frame, video switch, brief and sustained occlusion")
         background.dispose()
         print("PASS hidden desktop layer, click-through, playback, loop, pause, resume", t, next)
     }

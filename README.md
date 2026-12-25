@@ -2,11 +2,17 @@
 
 Perde, macOS masaüstünde videoları döngüde oynatan Türkçe bir uygulamadır. Kendi MP4, MOV ve M4V dosyalarını ekleyebilir veya dört hazır 1080p videodan birini seçebilirsin.
 
-**[Perde 1.3.1’i indir · macOS (30 MB)](https://github.com/CagilDisbudak/perde/raw/refs/heads/main/Dagitim/Perde-Mac.zip)** · [SHA-256](Dagitim/SHA256SUMS.txt) · [Kullanım kılavuzu](Kullanim.md)
+**[Perde 1.4.0’ı indir · macOS (30 MB)](https://github.com/CagilDisbudak/perde/raw/refs/heads/main/Dagitim/Perde-Mac.zip)** · [SHA-256](Dagitim/SHA256SUMS.txt) · [Kullanım kılavuzu](Kullanim.md)
 
 Eski sürüm çalışıyorsa önce Perde’den çık. ZIP dosyasını açıp **Perde.app** dosyasını Uygulamalar klasörüne taşı. Uygulama yerel olarak imzalandı. Apple noter onayı bulunmadığından macOS açılışı engelleyebilir.
 
-## Perde 1.3.1
+## Perde 1.4.0
+
+- Video hazır olana kadar Perde önizleme karesini gösterir. Masaüstleri arasında kısa süreli geçişlerde oynatma sürer.
+- **Kilit ekranı → Seçtiğim videoyu takip et** varsayılan olarak açıktır. Bu seçenek macOS ayarlarını tek başına değiştirmez. İlk kullanımda **Perde’yi kataloğa ekle** ile kurulumu onayla. Ardından sistemin özel ekran koruyucuları arasından **Perde • Seçili video** seçeneğini seç. macOS 26 ve 27’de bu özellik deneyseldir.
+- Kilit ekranında ayrı bir video istiyorsan takibi kapatıp videoyu seç.
+
+## Masaüstü özellikleri
 
 - Uygulama ve menü çubuğu aynı gün batımı desenini kullanır.
 - **Masaüstü → Tam ekran geçişi** açıkken Perde, video penceresinin arkasına aynı videodan bir kare yerleştirir. Tam ekran alanına girildiğinde geçiş karesi yeniden denetlenir. Bu özellik varsayılan olarak açıktır ve sistem duvar kâğıdını geçici olarak değiştirir. Ayrıntılar için [kullanım kılavuzuna](Kullanim.md) bak.

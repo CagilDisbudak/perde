@@ -1,3 +1,3 @@
-Tam ekran uygulamadan çıkarken eski duvar kâğıdının kısa süre görünmesine yönelik düzeltme.
+Sekme ve video geçişlerinde ilk kare hazır olana kadar önizleme görünür. Kısa masaüstü geçişlerinde oynatma durmaz.
 
-Perde tam ekran alanına girildiğinde geçiş karesini kontrol eder. Video duraklatıldığında da bu kare korunur. Başka bir duvar kâğıdı seçtiğin alanlara dokunmaz.
+Kilit ekranı artık seçtiğin videoyu takip edebilir. Bir defa Perde’yi kataloğa ekleyip macOS ekran koruyucularından “Perde • Seçili video”yu seç. Dilersen otomatik takibi kapatıp ayrı bir video sabitle. Katalog desteği macOS 26 ve 27 için deneyseldir.

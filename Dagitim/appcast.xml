@@ -5,19 +5,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <title>Perde</title>
         <sparkle:bundleIdentifier>local.perde.video</sparkle:bundleIdentifier>
         <item>
-            <title>1.3.1</title>
-            <pubDate>Sat, 26 Dec 2026 00:20:40 +0300</pubDate>
-            <sparkle:version>5</sparkle:version>
-            <sparkle:shortVersionString>1.3.1</sparkle:shortVersionString>
+            <title>1.4.0</title>
+            <pubDate>Sat, 26 Dec 2026 00:28:34 +0300</pubDate>
+            <sparkle:version>6</sparkle:version>
+            <sparkle:shortVersionString>1.4.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="plain-text"><![CDATA[Tam ekran uygulamadan çıkarken eski duvar kâğıdının kısa süre görünmesine yönelik düzeltme.
+            <description sparkle:format="plain-text"><![CDATA[Sekme ve video geçişlerinde ilk kare hazır olana kadar önizleme görünür. Kısa masaüstü geçişlerinde oynatma durmaz.
 
-Perde tam ekran alanına girildiğinde geçiş karesini kontrol eder. Video duraklatıldığında da bu kare korunur. Başka bir duvar kâğıdı seçtiğin alanlara dokunmaz.
+Kilit ekranı artık seçtiğin videoyu takip edebilir. Bir defa Perde’yi kataloğa ekleyip macOS ekran koruyucularından “Perde • Seçili video”yu seç. Dilersen otomatik takibi kapatıp ayrı bir video sabitle. Katalog desteği macOS 26 ve 27 için deneyseldir.
 ]]></description>
-            <enclosure url="https://raw.githubusercontent.com/CagilDisbudak/perde/refs/tags/v1.3.1/Dagitim/Perde-Mac.zip" length="30167366" type="application/octet-stream" sparkle:edSignature="7GER6YZjF1koMR9jJq9gy8YYxqmS78vU31QFQZxYyzCFQ7gQkccde8fvNFOQlZf8LRnsKlYusJnp5LBW2PCzCA=="></enclosure>
+            <enclosure url="https://raw.githubusercontent.com/CagilDisbudak/perde/refs/tags/v1.4.0/Dagitim/Perde-Mac.zip" length="30209312" type="application/octet-stream" sparkle:edSignature="j8qdoR9mO74rWSB8HRwZaXuu3Di7DiCPleORUTL4tcojXcO52lpOdDgxbkma09VUGExBFa5Is91FVTbTLFcYBQ=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: pSsTgN8p1xNDOvMnq2Azf8O2eKEHIxbuTsUy+jHaytS295UBPWunjXYEGVnKlU61eArFgRvET9ILF6/0EHZBBg==
-length: 1492
+edSignature: zeBlN6b31jTrK6IrLzwGr+2Yg7HklmxVuObCoxz21ShBEWUz1n2kBm8zkxiCnfXzyUWmSNnjLuCypnuRS5EPCA==
+length: 1611
 -->

@@ -48,6 +48,15 @@ macOS önceki resmin dosyasını bildirmezse Perde sistem arka planını değiş
 
 **Deneysel özellik.** Kilit ekranındaki hareketi macOS yönetir. Uygulama, kendi videonu sistemin hareketli duvar kâğıtları arasından seçilebilir hâle getirmeyi dener. macOS sürümüne göre video listelenmeyebilir veya kilit açılırken sabit görüntüye geçebilir. Bu özellik ilk açılıştaki giriş ekranını, parola gereksinimini ya da kilit süresini değiştirmez.
 
+### Seçimi otomatik takip et
+
+1. **Kilit ekranı → Perde’yi kataloğa ekle** düğmesiyle tek seferlik kurulumu onayla. Perde kişisel hareketli duvar kâğıdı kataloğunu etkinleştirir ve duvar kâğıdı hizmetini yeniler.
+2. **Sistem Ayarları → Duvar Kâğıdı → Ekran Koruyucu → Özel** altında **Perde • Seçili video** seçeneğini seç. Ekran koruyucunun ne zaman başlayacağını ve parola ekranını macOS yönetir. [Apple’ın ekran koruyucu kılavuzu](https://support.apple.com/en-euro/guide/mac-help/mchl4b68853d/27/mac/27) bu ayarları açıklar.
+3. **Seçtiğim videoyu takip et** başlangıçta açıktır. Kitaplıkta seçtiğin video, menü çubuğundan başlattığın video ve otomatik geçişler aynı katalog kaydını günceller. Video değişince sessiz kopya hazırlanır. Hazır olduğunda bir sonraki ekran koruyucu oturumunda kullanılır. Sistem önbelleği görüntüyü geciktirebilir.
+4. Kilit ekranında hep aynı videoyu kullanmak için takibi kapatıp üstteki listeden bir video seç. Takibi yeniden açtığında kitaplıktaki seçim geçerli olur.
+
+### Tek bir videoyu ayrı ekle
+
 1. Perde’de **Kilit ekranı** bölümünü aç. Videoyu seç ve **Kataloğa ekle** düğmesine bas. İşlemi onaylarsan sessiz bir MOV kopyası hazırlanır. Uzun veya yüksek çözünürlüklü videolar zaman ve ek disk alanı gerektirir.
 2. **Duvar Kâğıdı’nı aç** düğmesine tıkla. Sistem Ayarları’nda **Perde** grubundan videoyu seç ve ekran koruyucuyu **Otomatik** yap. macOS bu seçimi masaüstünün temel görüntüsüyle birlikte kullanır. Perde, masaüstünde bunun üzerinde dilediğin videoyu oynatabilir.
 3. Hazır olduğunda **Kontrol + ⌘ + Q** ile Mac’ini kilitleyerek sonucu görebilirsin. Kilit ekranında oynatma süresi ve hızını macOS belirler. Ekranın uykuya geçmesi oynatmayı keser.

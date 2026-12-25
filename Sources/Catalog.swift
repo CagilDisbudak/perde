@@ -123,11 +123,32 @@ final class Catalog {
             )
         }
     }
-    func install(_ movie: Movie, file: URL, png: Data) throws {
+    static let linkedSource = "FOLLOW"
+    static let linkedTitle = "Perde • Seçili video"
+
+    func install(_ movie: Movie, file: URL, png: Data, linked: Bool = false) throws {
         try check()
         var current = try entries()
-        if let index = current.firstIndex(where: { $0.source == movie.id }) {
+        let source = linked ? Self.linkedSource : movie.id
+        if let index = current.firstIndex(where: { $0.source == source }) {
             let e = current[index]
+            if linked {
+                guard enabled else { throw PerdeError("Önce Perde kataloğunu yeniden etkinleştir.") }
+                let dest = video(e.id)
+                let image = thumbnail(e.id)
+                let stage = dest.deletingLastPathComponent().appendingPathComponent(".perde-\(UUID()).mov")
+                defer { try? fm.removeItem(at: stage) }
+                try fm.copyItem(at: file, to: stage)
+                try Task.checkCancellation()
+                let oldImage = try Data(contentsOf: image)
+                try png.write(to: image, options: .atomic)
+                // Readers keep the old open file until the next screen saver session.
+                guard rename(stage.path, dest.path) == 0 else {
+                    try? oldImage.write(to: image, options: .atomic)
+                    throw PerdeError("Kilit videosu değiştirilemedi.")
+                }
+                return
+            }
             if fm.fileExists(atPath: video(e.id).path) && fm.fileExists(atPath: thumbnail(e.id).path) {
                 try makeData(current).write(to: manifest, options: .atomic)
                 if !enabled { try point(to: manifest.path) }
@@ -135,7 +156,7 @@ final class Catalog {
             }
             throw PerdeError("Eksik katalog kaydını kaldırıp videoyu tekrar ekle.")
         }
-        let e = Entry(id: UUID(), source: movie.id, name: movie.title)
+        let e = Entry(id: UUID(), source: source, name: linked ? Self.linkedTitle : movie.title)
         current.insert(e, at: 0)
         let data = try makeData(current)
         let dest = video(e.id)

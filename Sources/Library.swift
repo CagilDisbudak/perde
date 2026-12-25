@@ -115,6 +115,8 @@ struct Preferences: Codable, Equatable {
     var pauseHidden = true
     // Missing in settings written before 1.3.
     var transitionFrame: Bool?
+    // nil follows the library selection. A separate video can be pinned explicitly.
+    var pinnedLockID: String?
     var usesTransitionFrame: Bool {
         get { transitionFrame ?? true }
         set { transitionFrame = newValue }
