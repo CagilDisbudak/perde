@@ -9,7 +9,7 @@ struct Toolbar: View {
             app.page = page
         } label: {
             Label(title, systemImage: page.symbol).font(.system(size: 13, weight: .semibold))
-                .padding(.horizontal, 15).frame(height: 33)
+                .padding(.horizontal, 9).frame(height: 33)
                 .foregroundStyle(active ? Color.white : Color.soft)
                 .background(active ? Color.white.opacity(0.125) : .clear, in: Capsule())
                 .overlay(Capsule().stroke(active ? Color.edge : .clear))
@@ -23,16 +23,18 @@ struct Toolbar: View {
                 .resizable().frame(width: 38, height: 38)
                 Text("Perde").font(.system(size: 22, weight: .bold, design: .rounded))
                 Spacer()
-                Button(action: app.choose) { Label("Video ekle", systemImage: "plus") }
+                Button(action: app.choose) { Label(tr("Video ekle","Add video"), systemImage: "plus") }
                     .buttonStyle(PerdeButton(primary: true)).disabled(app.busy != nil)
-                Disc(symbol: "gearshape", title: "Ayarlar", lit: app.page == .setup) { app.page = .setup }
+                Disc(symbol: "gearshape", title: tr("Ayarlar","Settings"), lit: app.page == .setup) { app.page = .setup }
                     .padding(.leading, 5)
             }
             HStack(spacing: 2) {
-                tab(.library, "Kitaplık")
-                tab(.desktop, "Masaüstü")
-                tab(.lock, "Kilit ekranı")
-            }.padding(4).background(.black.opacity(0.2), in: Capsule()).overlay(Capsule().stroke(Color.edge))
+                tab(.library, tr("Kitaplık","Library"))
+                tab(.discover, tr("Keşfet","Discover"))
+                tab(.lab,tr("Stüdyo","Studio"))
+                tab(.desktop, tr("Masaüstü","Desktop"))
+                tab(.lock, tr("Kilit ekranı","Lock screen"))
+            }.padding(4).frosted().overlay(Capsule().stroke(Color.edge)).offset(x:-30)
         }.padding(.horizontal, 26).padding(.top, 30).padding(.bottom, 17)
     }
 }
@@ -56,13 +58,13 @@ struct Filters: View {
     }
     var body: some View {
         HStack(spacing: 6) {
-            filter("Tümü", .library, app.movies.count)
-            filter("Favoriler", .hearts, app.prefs.favorites.count)
-            filter("Eklediklerim", .mine, app.prefs.custom.count)
+            filter(tr("Tümü","All"), .library, app.movies.count)
+            filter(tr("Favoriler","Favorites"), .hearts, app.prefs.favorites.count)
+            filter(tr("Eklediklerim","Imports"), .mine, app.prefs.custom.count)
             Spacer(minLength: 5)
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Color.soft)
-                TextField("Video ara", text: $app.query).textFieldStyle(.plain).font(.system(size: 13))
+                TextField(tr("Video ara","Search"), text: $app.query).textFieldStyle(.plain).font(.system(size: 13))
                 if !app.query.isEmpty {
                     Button {
                         app.query = ""
@@ -72,7 +74,7 @@ struct Filters: View {
                 }
             }.padding(.horizontal, 13).frame(width: 172, height: 33)
                 .background(.white.opacity(0.055), in: Capsule()).overlay(Capsule().stroke(Color.edge))
-            Disc(symbol: "shuffle", title: "Rastgele önizle") {
+            Disc(symbol: "shuffle", title: tr("Rastgele önizle","Preview random video")) {
                 if let item = app.filtered.filter({ $0 != app.current }).randomElement() { app.select(item) }
             }.disabled(app.filtered.count < 2).opacity(app.filtered.count < 2 ? 0.45 : 1)
         }

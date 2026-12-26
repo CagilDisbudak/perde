@@ -5,19 +5,21 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <title>Perde</title>
         <sparkle:bundleIdentifier>local.perde.video</sparkle:bundleIdentifier>
         <item>
-            <title>1.4.0</title>
-            <pubDate>Sat, 26 Dec 2026 00:28:34 +0300</pubDate>
-            <sparkle:version>6</sparkle:version>
-            <sparkle:shortVersionString>1.4.0</sparkle:shortVersionString>
+            <title>2.0.0</title>
+            <pubDate>Sat, 26 Dec 2026 17:18:48 +0300</pubDate>
+            <sparkle:version>7</sparkle:version>
+            <sparkle:shortVersionString>2.0.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="plain-text"><![CDATA[Sekme ve video geçişlerinde ilk kare hazır olana kadar önizleme görünür. Kısa masaüstü geçişlerinde oynatma durmaz.
+            <description sparkle:format="plain-text"><![CDATA[Perde 2.0 ile Keşfet’ten beş ücretsiz 4K video indirebilir, Stüdyo’da kendi videolarının döngüsünü ve renklerini ayarlayabilirsin.
 
-Kilit ekranı artık seçtiğin videoyu takip edebilir. Bir defa Perde’yi kataloğa ekleyip macOS ekran koruyucularından “Perde • Seçili video”yu seç. Dilersen otomatik takibi kapatıp ayrı bir video sabitle. Katalog desteği macOS 26 ve 27 için deneyseldir.
+Ekran başına video, haftalık listeler, gün ışığı ve hava kuralları, saat, parçacık efektleri ve yerel müzikle hareket eklendi. Hava verileri isteğe bağlıdır.
+
+Pil tasarrufu, FPS seçimi, HEVC dönüştürme, sistem kısayolları ve ayar yedekleri Stüdyo’da. Türkçe ve İngilizce arasında Ayarlar’dan geçebilirsin.
 ]]></description>
-            <enclosure url="https://raw.githubusercontent.com/CagilDisbudak/perde/refs/tags/v1.4.0/Dagitim/Perde-Mac.zip" length="30209312" type="application/octet-stream" sparkle:edSignature="j8qdoR9mO74rWSB8HRwZaXuu3Di7DiCPleORUTL4tcojXcO52lpOdDgxbkma09VUGExBFa5Is91FVTbTLFcYBQ=="></enclosure>
+            <enclosure url="https://raw.githubusercontent.com/CagilDisbudak/perde/refs/tags/v2.0.0/Dagitim/Perde-Mac.zip" length="30813973" type="application/octet-stream" sparkle:edSignature="GG4yaTtJEbaBTPAF0PuJsNj64AG4HqtCFUExBilhri5uxKHxDpWD0EZEJDYU9Q2f6pojy5lVhkKUhcr3tZq+Bw=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: zeBlN6b31jTrK6IrLzwGr+2Yg7HklmxVuObCoxz21ShBEWUz1n2kBm8zkxiCnfXzyUWmSNnjLuCypnuRS5EPCA==
-length: 1611
+edSignature: 5jklkPJ8Dk+AN2HSpXbgNeDdGOYBLgqFEN+65vtIFUDIiPyDpoxfqrhBg3zWJXUiPbYs6d10hLLLyH1xU+UKDg==
+length: 1696
 -->

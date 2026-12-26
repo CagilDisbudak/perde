@@ -37,8 +37,7 @@ import SwiftUI
         if !studio.testing { studio.updates.start() }
         studio.start()
         if !incoming.isEmpty {
-            show()
-            studio.insert(incoming)
+            application(NSApp, open: incoming)
             incoming = []
         }
     }
@@ -72,15 +71,15 @@ import SwiftUI
         let root = NSMenu()
         let app = NSMenu(title: "Perde")
         root.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = app
-        add(app, "Perde’yi göster", #selector(show))
-        add(app, "Ayarlar…", #selector(settings), ",")
-        add(app, "Güncellemeleri denetle…", #selector(checkUpdates))
+        add(app, tr("Perde’yi göster","Show Perde"), #selector(show))
+        add(app, tr("Ayarlar…","Settings…"), #selector(settings), ",")
+        add(app, tr("Güncellemeleri denetle…","Check for updates…"), #selector(checkUpdates))
         app.addItem(.separator())
         add(app, "Perde’yi gizle", #selector(NSApplication.hide(_:)), "h", target: NSApp)
-        add(app, "Perde’den çık", #selector(NSApplication.terminate(_:)), "q", target: NSApp)
+        add(app, tr("Perde’den çık","Quit Perde"), #selector(NSApplication.terminate(_:)), "q", target: NSApp)
         let file = NSMenu(title: "Dosya")
         root.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = file
-        add(file, "Video ekle…", #selector(insert), "o")
+        add(file, tr("Video ekle…","Add video…"), #selector(insert), "o")
         add(file, "Pencereyi kapat", #selector(close), "w")
         let edit = NSMenu(title: "Düzen")
         root.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = edit
@@ -92,9 +91,9 @@ import SwiftUI
         }
         root.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = playback
         add(playback, "Duraklat veya sürdür", #selector(pause), "p")
-        add(playback, "Sonraki video", #selector(next), String(UnicodeScalar(NSRightArrowFunctionKey)!))
-        add(playback, "Masaüstünü kapat", #selector(stop))
-        add(playback, "Kilit ekranı…", #selector(lock))
+        add(playback, tr("Sonraki video","Next video"), #selector(next), String(UnicodeScalar(NSRightArrowFunctionKey)!))
+        add(playback, tr("Masaüstünü kapat","Stop wallpaper"), #selector(stop))
+        add(playback, tr("Kilit ekranı…","Lock screen…"), #selector(lock))
         NSApp.mainMenu = root
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         updateStatus(nil)
@@ -147,32 +146,35 @@ import SwiftUI
     func menuNeedsUpdate(_ menu: NSMenu) {
         guard menu === shortcuts else { return }
         menu.removeAllItems()
-        add(menu, "Perde’yi göster", #selector(show))
-        add(menu, "Video ekle…", #selector(insert))
+        add(menu, tr("Perde’yi göster","Show Perde"), #selector(show))
+        add(menu, tr("Video ekle…","Add video…"), #selector(insert))
         menu.addItem(.separator())
         if let m = studio.active {
             menu.addItem(withTitle: String(m.title.prefix(40)), action: nil, keyEquivalent: "")
             if let reason = studio.pauseReason { menu.addItem(withTitle: reason, action: nil, keyEquivalent: "") }
-            add(menu, studio.prefs.paused ? "Sürdür" : "Duraklat", #selector(pause))
-            add(menu, "Sonraki video", #selector(next))
-            add(menu, "Masaüstünü kapat", #selector(stop))
+            add(menu, studio.prefs.paused ? tr("Sürdür","Resume") : tr("Duraklat","Pause"), #selector(pause))
+            add(menu, tr("Sonraki video","Next video"), #selector(next))
+            add(menu, tr("Masaüstünü kapat","Stop wallpaper"), #selector(stop))
         } else {
-            add(menu, "Masaüstünde başlat", #selector(pause))
+            add(menu, tr("Masaüstünde başlat","Start playback"), #selector(pause))
         }
-        add(menu, "Kilit ekranı…", #selector(lock))
-        add(menu, "Ayarlar…", #selector(settings))
+        add(menu, tr("Kilit ekranı…","Lock screen…"), #selector(lock))
+        add(menu, tr("Ayarlar…","Settings…"), #selector(settings))
         add(menu, studio.updates.actionTitle, #selector(checkUpdates))
         menu.addItem(.separator())
-        add(menu, "Perde’den çık", #selector(NSApplication.terminate(_:)), "q", target: NSApp)
+        add(menu, tr("Perde’den çık","Quit Perde"), #selector(NSApplication.terminate(_:)), "q", target: NSApp)
     }
     func application(_ sender: NSApplication, open urls: [URL]) {
         guard let studio else {
             incoming += urls
             return
         }
+        for url in urls where url.scheme == "perde" { studio.command(url.host ?? "") }
+        let files = urls.filter(\.isFileURL)
+        guard !files.isEmpty else { return }
         studio.enlarged = false
         show()
-        studio.insert(urls)
+        studio.insert(files)
     }
     @objc func close() { main?.performClose(nil) }
     @objc func insert() {

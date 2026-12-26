@@ -6,8 +6,8 @@
 <key>CFBundleName</key><string>Perde</string>
 <key>CFBundleDisplayName</key><string>Perde</string>
 <key>LSUIElement</key><true/>
-<key>CFBundleShortVersionString</key><string>1.4.0</string>
-<key>CFBundleVersion</key><string>6</string>
+<key>CFBundleShortVersionString</key><string>2.0.0</string>
+<key>CFBundleVersion</key><string>7</string>
 <key>SUFeedURL</key><string>https://raw.githubusercontent.com/CagilDisbudak/perde/main/Dagitim/appcast.xml</string>
 <key>SUPublicEDKey</key><string>QnQLpdPbLAjRhBZ2pDZvT0uSS/61URIB5EozXRYh41Y=</string>
 <key>SUEnableAutomaticChecks</key><true/>
@@ -22,7 +22,8 @@
 <key>SUAllowsKeyRotationBeforeExtraction</key><false/>
 <key>SUAllowsPackageUpdates</key><false/>
 <key>CFBundleDevelopmentRegion</key><string>tr</string>
-<key>CFBundleLocalizations</key><array><string>tr</string></array>
+<key>CFBundleLocalizations</key><array><string>tr</string><string>en</string></array>
+<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>local.perde.commands</string><key>CFBundleURLSchemes</key><array><string>perde</string></array></dict></array>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>Perde.icns</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>

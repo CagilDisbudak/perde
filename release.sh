@@ -18,7 +18,12 @@ cp Notes.txt "$stage/Perde-Mac.txt"
 "$bin/generate_appcast" --account "$account" --maximum-deltas 0 --embed-release-notes \
   --download-url-prefix "$prefix" "$stage"
 swift -module-cache-path "${PERDE_CACHE:-$dest/ModuleCache}" Tests/VerifyRelease.swift "$stage"
-(cd "$stage" && shasum -a 256 Perde-Mac.zip > SHA256SUMS.txt)
+mkdir "$stage/image"
+ditto "$app" "$stage/image/Perde.app"
+ln -s /Applications "$stage/image/Applications"
+hdiutil create -volname Perde -srcfolder "$stage/image" -format UDZO "$stage/Perde.dmg"
+hdiutil verify "$stage/Perde.dmg"
+(cd "$stage" && shasum -a 256 Perde-Mac.zip Perde.dmg > SHA256SUMS.txt)
 mkdir -p Dagitim
-cp "$stage"/{Perde-Mac.zip,appcast.xml,SHA256SUMS.txt} Dagitim/
+cp "$stage"/{Perde-Mac.zip,Perde.dmg,appcast.xml,SHA256SUMS.txt} Dagitim/
 echo "Perde $version hazır."

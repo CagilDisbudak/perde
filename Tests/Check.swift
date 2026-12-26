@@ -184,9 +184,13 @@ func require(_ ok: Bool, _ reason: String) throws {
         studio.prefs.screen = "test-disconnected"
         studio.quickPlay()
         try require(studio.active == Movie.demos[0], "Start")
-        studio.step(-1)
+        studio.command("pause")
+        try require(studio.prefs.paused,"URL pause failed")
+        studio.command("play")
+        try require(!studio.prefs.paused,"URL play failed")
+        studio.command("previous")
         try require(studio.active == Movie.demos[3], "Previous")
-        studio.step(1)
+        studio.command("next")
         studio.quickPlay()
         try require(studio.active == Movie.demos[0] && studio.prefs.paused, "Next or pause")
         studio.quickPlay()
@@ -236,7 +240,7 @@ func require(_ ok: Bool, _ reason: String) throws {
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.contentView = host
-        for page: Page in [.library, .desktop, .lock, .setup, .mine] {
+        for page: Page in [.library, .desktop, .lock, .setup, .discover, .lab, .mine] {
             studio.page = page
             if page == .mine { window.setContentSize(NSSize(width: 955, height: 635)) }
             try await Task.sleep(nanoseconds: 100_000_000)
@@ -251,6 +255,16 @@ func require(_ ok: Bool, _ reason: String) throws {
             try rep.representation(using: .png, properties: [:])!.write(
                 to: folder.appendingPathComponent("\(page).png"))
         }
+        studio.prefs.plus.language = "en"
+        studio.page = .lab
+        try await Task.sleep(nanoseconds:150_000_000)
+        try require(studio.page.displayName == "Studio","English UI")
+        host.layoutSubtreeIfNeeded()
+        if let rep = host.bitmapImageRepForCachingDisplay(in:host.bounds) {
+            host.cacheDisplay(in:host.bounds,to:rep)
+            try rep.representation(using:.png,properties:[:])!.write(to:folder.appendingPathComponent("english.png"))
+        }
+        studio.prefs.extra = nil
         window.contentView = nil
         window.close()
         studio.page = .library
@@ -298,6 +312,38 @@ func require(_ ok: Bool, _ reason: String) throws {
         studio.query = "örnek"
         try require(studio.filtered == [file], "Search")
         print("PASS import MP4, posters, invalid file, settings, favorites, playlist, search")
+        var copy = prefs
+        copy.plus.collections["Mix"] = [sample.id,file.id]
+        copy.plus.days[String(Calendar.current.component(.weekday,from:Date()))] = "Mix"
+        copy.plus.monitors["second"] = file.id
+        copy.plus.fps = 24
+        copy.plus.looks[file.id] = Look(saturation:0.5,blur:2,start:0.2,end:0.8)
+        let restored = try studio.restored(JSONEncoder().encode(copy))
+        try require(restored == copy && restored.today == [sample.id,file.id],"Backup or playlist")
+        try require(restored.onScreen("second",fallback:sample) == file,"Monitor override")
+        let look = restored.look(file)
+        try require(look.fps == 24 && restored.look(file,saving:true).fps == 15,"Battery saver")
+        let output = root.appendingPathComponent("Edited.mov")
+        try await MediaJobs.render(file.url,to:output,look:look,dim:0.15)
+        let edited = AVURLAsset(url:output)
+        let duration = try await edited.load(.duration).seconds
+        let fps = try await edited.loadTracks(withMediaType:.video).first!.load(.nominalFrameRate)
+        try require(abs(duration-0.6)<0.1 && abs(fps-24)<2,"Export duration or FPS \(duration) \(fps)")
+        let opt = try await MediaJobs.importMovie(fixture,optimize:true)
+        try require(opt.ext == "mov" && opt.length > 1,"HEVC optimization")
+        let weather = Forecast(current:.init(weather_code:73),daily:.init(sunrise:[100],sunset:[200]))
+        try require(weather.sky == "snow" && weather.light(140) == "day" && weather.light(210) == "night","Weather")
+        if let packs = ProcessInfo.processInfo.environment["PERDE_PACKS"] {
+            for id in ["neon","titan","vadi","sakura","sedef"] {
+                let file = URL(fileURLWithPath:packs).appendingPathComponent(id+".mov")
+                try MediaJobs.verify(file,id:id)
+                let asset = AVURLAsset(url:file)
+                let frame = try await AVAssetImageGenerator(asset:asset).image(at:.zero).image
+                try require(frame.width == 3840 && frame.height == 2160,"Pack resolution")
+            }
+            print("PASS 5 catalog checksums and 4K decode")
+        }
+        print("PASS backup, playlist order, monitors, energy mode, weather, HEVC and filtered loop export")
         let prepared = root.appendingPathComponent("Lock.mov")
         try await Prepare.prepare(file, to: prepared) { _ in }
         let encoded = AVURLAsset(url: prepared)

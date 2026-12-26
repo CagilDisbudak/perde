@@ -1,3 +1,5 @@
-Sekme ve video geçişlerinde ilk kare hazır olana kadar önizleme görünür. Kısa masaüstü geçişlerinde oynatma durmaz.
+Perde 2.0 ile Keşfet’ten beş ücretsiz 4K video indirebilir, Stüdyo’da kendi videolarının döngüsünü ve renklerini ayarlayabilirsin.
 
-Kilit ekranı artık seçtiğin videoyu takip edebilir. Bir defa Perde’yi kataloğa ekleyip macOS ekran koruyucularından “Perde • Seçili video”yu seç. Dilersen otomatik takibi kapatıp ayrı bir video sabitle. Katalog desteği macOS 26 ve 27 için deneyseldir.
+Ekran başına video, haftalık listeler, gün ışığı ve hava kuralları, saat, parçacık efektleri ve yerel müzikle hareket eklendi. Hava verileri isteğe bağlıdır.
+
+Pil tasarrufu, FPS seçimi, HEVC dönüştürme, sistem kısayolları ve ayar yedekleri Stüdyo’da. Türkçe ve İngilizce arasında Ayarlar’dan geçebilirsin.

@@ -7,7 +7,7 @@ struct Root: View {
         ZStack {
             Color.night
             RadialGradient(
-                colors: [Color(red: 0.09, green: 0.17, blue: 0.24), .clear], center: .topLeading, startRadius: 0,
+                colors: [Color.ice.opacity(0.14), .clear], center: .topLeading, startRadius: 0,
                 endRadius: 715
             ).allowsHitTesting(false)
             GeometryReader { g in
@@ -16,10 +16,12 @@ struct Root: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
                             if !app.page.collection {
-                                Text(app.page.rawValue).font(.system(size: 26, weight: .bold)).padding(
+                                Text(app.page.displayName).font(.system(size: 26, weight: .bold)).padding(
                                     .bottom, 19)
                             }
                             switch app.page {
+                            case .discover: Discover()
+                            case .lab: Lab()
                             case .desktop: DesktopControls()
                             case .lock: LockControls()
                             case .setup: SetupControls()
@@ -41,7 +43,7 @@ struct Root: View {
                             Color.ice, style: StrokeStyle(lineWidth: 2, dash: [9, 7]))
                     )
                     .overlay(
-                        Label("Videoları buraya bırak", systemImage: "plus.circle").font(.title2.bold())
+                        Label(tr("Videoları buraya bırak","Drop videos here"), systemImage: "plus.circle").font(.title2.bold())
                             .foregroundStyle(Color.ice)
                     )
                     .padding(17).allowsHitTesting(false)
@@ -55,7 +57,7 @@ struct Root: View {
                     } else {
                         ProgressView().controlSize(.small)
                     }
-                    Button("İptal", action: app.cancel)
+                    Button(tr("İptal","Cancel"), action: app.cancel)
                 }.padding(25).frame(width: 325).background(Color.rail, in: RoundedRectangle(cornerRadius: 19))
             } else if let info = app.banner {
                 VStack {
@@ -67,6 +69,7 @@ struct Root: View {
                 }.allowsHitTesting(false)
             }
         }.frame(minWidth: 955, minHeight: 635)
+            .id(app.prefs.plus.language)
             .dropDestination(for: URL.self) { urls, _ in
                 guard !urls.isEmpty, app.busy == nil else { return false }
                 app.enlarged = false
@@ -79,7 +82,7 @@ struct Root: View {
             .alert(
                 "Perde", isPresented: Binding(get: { app.message != nil }, set: { if !$0 { app.message = nil } })
             ) {
-                Button("Tamam") { app.message = nil }
+                Button(tr("Tamam","OK")) { app.message = nil }
             } message: {
                 Text(app.message ?? "")
             }

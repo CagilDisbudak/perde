@@ -77,14 +77,14 @@ struct DesktopImage: Codable, Equatable {
     }
 
     func sync(_ movie: Movie?, screens: [NSScreen], selected: String, scale: Scale,
-              checkingSpace: Bool = false) throws {
+              checkingSpace: Bool = false, prefs: Preferences? = nil) throws {
         guard !syncing else { return }
         syncing = true
         defer { syncing = false }
         var firstError: Error?
         for screen in screens {
             let id = screen.code
-            let target = (selected == "all" || selected == id) ? movie : nil
+            let target = (selected == "all" || selected == id) ? movie.map { prefs?.onScreen(id,fallback:$0) ?? $0 } : nil
             do {
                 try update(id: id, movie: target, scale: scale, checkingSpace: checkingSpace,
                            read: { DesktopImage.read(screen) },

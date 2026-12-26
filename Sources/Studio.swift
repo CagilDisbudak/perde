@@ -8,6 +8,8 @@ enum Page: String, CaseIterable, Identifiable {
     case mine = "Eklediklerim"
     case desktop = "Masaüstü"
     case lock = "Kilit ekranı"
+    case discover = "Keşfet"
+    case lab = "Stüdyo"
     case setup = "Ayarlar"
     var id: Self { self }
     var symbol: String {
@@ -17,6 +19,8 @@ enum Page: String, CaseIterable, Identifiable {
         case .mine: return "folder"
         case .desktop: return "display"
         case .lock: return "lock"
+        case .discover: return "sparkles"
+        case .lab: return "slider.horizontal.3"
         case .setup: return "gearshape"
         }
     }
@@ -36,6 +40,9 @@ enum Page: String, CaseIterable, Identifiable {
     @Published var prefs: Preferences {
         didSet {
             guard prefs != oldValue else { return }
+            Palette.english = prefs.plus.language == "en"
+            if prefs.selected != oldValue.selected { Palette.update(selected) }
+            if !testing && prefs.extra != oldValue.extra { automation.configure(self) }
             var adjusted = oldValue
             adjusted.dim = prefs.dim
             adjusted.volume = prefs.volume
@@ -48,7 +55,7 @@ enum Page: String, CaseIterable, Identifiable {
             if prefs.selected != oldValue.selected || prefs.pinnedLockID != oldValue.pinnedLockID {
                 syncLockVideo()
             }
-            if prefs.active != oldValue.active || prefs.screen != oldValue.screen
+            if prefs.extra != oldValue.extra || prefs.active != oldValue.active || prefs.screen != oldValue.screen
                 || prefs.paused != oldValue.paused || prefs.rate != oldValue.rate
                 || prefs.scale != oldValue.scale || prefs.pauseBattery != oldValue.pauseBattery
                 || prefs.lowPower != oldValue.lowPower || prefs.pauseHidden != oldValue.pauseHidden
@@ -73,14 +80,17 @@ enum Page: String, CaseIterable, Identifiable {
     @Published var enlarged = false
     @Published var sleeping = false
     let updates = Updates()
+    let automation = Automation()
+    @Published var weatherStatus = ""
+    @Published var musicTitle = ""
     let engine = Desktop()
     let catalog: Catalog
     private let backdrop: Backdrop?
     private var pendingSave: Timer?
     private var spaceCheck: Task<Void, Never>?
     private let rotation = RotationClock()
-    private var work: Task<Void, Never>?
-    private var persist = true
+    var work: Task<Void, Never>?
+    var persist = true
     let testing: Bool
 
     init(testRoot: URL? = nil) {
@@ -93,6 +103,7 @@ enum Page: String, CaseIterable, Identifiable {
             persist = false
             message = "Ayar dosyası okunamadı. Dosyayı korumak için bu oturumdaki değişiklikler kaydedilmeyecek."
         }
+        Palette.english = prefs.plus.language == "en"
         screens = NSScreen.screens
         if !testing { launch = SMAppService.mainApp.status == .enabled }
         loadCatalog()
@@ -136,7 +147,9 @@ enum Page: String, CaseIterable, Identifiable {
             self.apply()
         }
         engine.onSpaceChange = { [weak self] in self?.scheduleSpaceCheck() }
+        Palette.update(selected)
         engine.observe()
+        if !testing { automation.configure(self) }
         syncLockVideo()
         apply()
         scheduleSpaceCheck()
@@ -197,7 +210,7 @@ enum Page: String, CaseIterable, Identifiable {
         guard let backdrop else { return }
         do {
             try backdrop.sync(movie, screens: NSScreen.screens, selected: prefs.screen, scale: prefs.scale,
-                              checkingSpace: checkingSpace)
+                              checkingSpace: checkingSpace,prefs:prefs)
         } catch {
             let text = "Geçiş görüntüsü ayarlanamadı. " + error.localizedDescription
             if message != text { message = text }
@@ -233,7 +246,7 @@ enum Page: String, CaseIterable, Identifiable {
     }
     func use(_ movie: Movie) {
         activate(movie)
-        if active == movie { toast(pauseReason ?? "Masaüstünde oynatılıyor") }
+        if active == movie { toast(pauseReason ?? tr("Masaüstünde oynatılıyor","Playing on desktop")) }
     }
     func stop() { prefs.active = nil }
     func pause() {
@@ -264,11 +277,11 @@ enum Page: String, CaseIterable, Identifiable {
     func remove(_ movie: Movie) {
         guard !movie.included && busy == nil else { return }
         let alert = NSAlert()
-        alert.messageText = "“\(movie.title)” kitaplıktan kaldırılsın mı?"
+        alert.messageText = tr("“\(movie.title)” kitaplıktan kaldırılsın mı?","Remove “\(movie.title)” from the library?")
         alert.informativeText =
-            "Yalnızca Perde’deki kopya silinir. Özgün dosya ve varsa kilit ekranı kopyası korunur."
-        alert.addButton(withTitle: "Kaldır")
-        alert.addButton(withTitle: "Vazgeç")
+            tr("Yalnızca Perde’deki kopya silinir. Özgün dosya ve varsa kilit ekranı kopyası korunur.","Only the library copy is removed. Your original and lock screen copy are kept.")
+        alert.addButton(withTitle: tr("Kaldır","Remove"))
+        alert.addButton(withTitle: tr("Vazgeç","Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         var p = prefs
         if p.active == movie.id { p.active = nil }
@@ -276,6 +289,11 @@ enum Page: String, CaseIterable, Identifiable {
         if p.pinnedLockID == movie.id { p.pinnedLockID = nil }
         p.custom.removeAll { $0.id == movie.id }
         p.favorites.remove(movie.id)
+        p.plus.looks[movie.id] = nil
+        p.plus.monitors = p.plus.monitors.filter { $0.value != movie.id }
+        p.plus.rules = p.plus.rules.filter { $0.value != movie.id }
+        p.plus.downloads = p.plus.downloads.filter { $0.value != movie.id }
+        p.plus.collections = p.plus.collections.mapValues { $0.filter { $0 != movie.id } }
         do {
             guard persist else { throw PerdeError("Kitaplık şu anda salt okunur.") }
             try p.write()
@@ -296,8 +314,8 @@ enum Page: String, CaseIterable, Identifiable {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
         panel.allowedContentTypes = [.mpeg4Movie, .quickTimeMovie, .init(filenameExtension: "m4v")!]
-        panel.prompt = "Ekle"
-        panel.message = "Videolar Perde kitaplığına kopyalanır."
+        panel.prompt = tr("Ekle","Add")
+        panel.message = tr("Videolar Perde kitaplığına kopyalanır.","Videos will be copied into the library.")
         if panel.runModal() == .OK { insert(panel.urls) }
     }
     func insert(_ files: [URL]) {
@@ -306,15 +324,15 @@ enum Page: String, CaseIterable, Identifiable {
             message = "Ayar dosyası okunamadığı için kitaplıkta değişiklik yapılamıyor."
             return
         }
-        busy = "Videolar ekleniyor"
+        busy = tr("Videolar ekleniyor","Adding videos")
         work = Task {
             defer { finished() }
             var added = [Movie]()
             var errors = [String]()
             for (index, url) in files.enumerated() {
                 if Task.isCancelled { break }
-                busy = "Video ekleniyor · \(index+1)/\(files.count)"
-                do { added.append(try await Movie.copyFrom(url)) } catch {
+                busy = tr("Video ekleniyor · \(index+1)/\(files.count)","Importing · \(index+1)/\(files.count)")
+                do { added.append(try await MediaJobs.importMovie(url,optimize:prefs.plus.optimize)) } catch {
                     errors.append("\(url.lastPathComponent) — \(error.localizedDescription)")
                 }
             }
@@ -324,7 +342,7 @@ enum Page: String, CaseIterable, Identifiable {
                 p.selected = first.id
                 prefs = p
                 page = .mine
-                toast("\(added.count) video eklendi")
+                toast(tr("\(added.count) video eklendi","Added \(added.count) videos"))
             }
             if !errors.isEmpty { message = errors.prefix(5).joined(separator: "\n") }
         }
@@ -337,6 +355,7 @@ enum Page: String, CaseIterable, Identifiable {
     func cancel() { work?.cancel() }
     func shutdown() {
         if pendingSave != nil { save() }
+        automation.stop()
         rotation.stop()
         spaceCheck?.cancel()
         lockTask?.cancel()
@@ -362,10 +381,10 @@ enum Page: String, CaseIterable, Identifiable {
         guard install || linkedInstalled else { return }
         let item = lockMovie
         if !install && lastLockID == item.id {
-            lockStatus = "Hazır • " + item.title
+            lockStatus = tr("Hazır • ","Ready • ") + item.title
             return
         }
-        lockStatus = "Hazırlanıyor • " + item.title
+        lockStatus = tr("Hazırlanıyor • ","Preparing • ") + item.title
         lockTask = Task { [weak self] in
             let file = Storage.root.appendingPathComponent(UUID().uuidString + ".mov")
             defer { try? FileManager.default.removeItem(at: file) }
@@ -378,7 +397,7 @@ enum Page: String, CaseIterable, Identifiable {
                 guard let self, self.lockMovie.id == item.id, install || self.linkedInstalled else { return }
                 try self.catalog.install(item, file: file, png: image, linked: true)
                 self.lastLockID = item.id
-                self.lockStatus = "Hazır • " + item.title
+                self.lockStatus = tr("Hazır • ","Ready • ") + item.title
                 if install {
                     self.loadCatalog()
                     self.refresh()
@@ -403,7 +422,7 @@ enum Page: String, CaseIterable, Identifiable {
     }
     func prepare(_ movie: Movie, saver: URL? = nil) {
         guard busy == nil else { return }
-        busy = "Video hazırlanıyor"
+        busy = tr("Video hazırlanıyor","Preparing video")
         fraction = saver == nil ? 0 : nil
         work = Task { [self] in
             let tmp = Storage.root.appendingPathComponent(UUID().uuidString + ".mov")

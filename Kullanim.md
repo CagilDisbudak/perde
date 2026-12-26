@@ -10,7 +10,18 @@ Perde.app’i açınca yalnızca üst menü çubuğunda bir gün batımı simges
 - **Sağ tık** kısa komut menüsünü açar. Simgeye erişemezsen çalışan Perde’yi Finder’dan yeniden açarak kitaplığa ulaşabilirsin.
 - **Güç düğmesi** Perde’yi kapatır. Kitaplık penceresini kapatmak ise masaüstü videosunu durdurmaz.
 
-**Kitaplığı aç** düğmesine bas, hazır videolardan birini seç ve **Masaüstüne uygula** düğmesine tıkla. Kendi videonu kullanmak için **Video ekle** düğmesine bas veya dosyayı pencereye bırak. MP4, MOV ve M4V içinde macOS’in oynatabildiği videolar desteklenir.
+**Kitaplık** düğmesine bas, hazır videolardan birini seç ve **Masaüstüne uygula** düğmesine tıkla. Kendi videonu kullanmak için **Video ekle** düğmesine bas veya dosyayı pencereye bırak. MP4, MOV ve M4V içinde macOS’in oynatabildiği videolar desteklenir.
+
+## Stüdyo
+
+- **Görünüm** içinde videoyu seç. Başlangıç ve bitiş saniyelerini, doygunluğu ve bulanıklığı ayarla. **Döngü ve filtreleri kaydet** ile sonucu önizle. Karartma tüm videolara uygulanır. **Dışa aktar** kırpma, renk, karartma, bulanıklık ve videonun orijinal sesini bir MOV dosyasına kaydeder. Masaüstündeki saat, fare hareketi ve parçacıklar canlı katmanlardır. Kilit ekranında kaynak video kullanılır.
+- **Müzikle hareket** için yerel bir ses dosyası seç. Perde bu oturum boyunca dosyayı tekrarlar ve masaüstü görüntüsünü ses seviyesine göre hareket ettirir. Mikrofon ve sistem sesi kaydı kullanılmaz.
+- **Listeler** altında bir koleksiyon oluştur, videoları sırayla işaretle ve günlere bağla. Masaüstü bölümünden geçiş aralığını belirle. Karışık oynatma ve favori filtresi listeye de uygulanır.
+- **Kurallar** içinde monitörleri eşleştir. Masaüstü bölümünde Tüm ekranlar seçili olmalı. Bir koşul değiştiğinde hava, gün ışığı, görünüm ve günlük liste sırasıyla değerlendirilir. Oynatma kapalıysa kendiliğinden başlamaz.
+- Hava ve gün ışığı varsayılan olarak kapalıdır. Etkinleştirmeden önce enlem ve boylamı gir. Örnek koordinatlar İstanbul’a aittir. [Open-Meteo](https://open-meteo.com/en/docs) hava ve güneş verilerini sağlar. Koordinatlar bu servise yarım saatte bir iletilir. Veriler [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) kapsamında hava gruplarına ve gündüz/gece durumuna çevrilir.
+- **Performans** panelindeki enerji tahmini uygulamanın CPU etkinliğine dayanır. Pilde tasarruf 15 FPS ve sade katmanlar kullanır. Masaüstü ayarlarında pille çalışırken duraklatma açıksa bu ayar önceliklidir. Oyun algılama, oyun kategorisi bildiren uygulamalarda çalışır.
+- **Araçlar** altında ⌥⌘P ve ⌥⌘← / ⌥⌘→ tuşlarını etkinleştir. Kestirmeler’de URL’leri Aç eylemiyle `perde://play`, `perde://pause`, `perde://toggle`, `perde://next`, `perde://previous` veya `perde://stop` kullan. JSON yedekleri videoları içermez. Koordinatları ve liste adlarını içerebildikleri için yedekleri özel tut. Başlangıç ve güncelleme tercihleri ayrıca yönetilir.
+- **Keşfet** yalnızca İndir düğmesine bastığında GitHub’a bağlanır. Dosya doğrulandıktan sonra Eklediklerim’e girer. Paylaşım için [paket kılavuzuna](Packs/README.md) bak.
 
 ## Güncellemeler
 

@@ -26,6 +26,7 @@ cp Info.plist "$c/Info.plist"
 cp Screen.plist "$saver/Contents/Info.plist"
 cp Media/Perde.icns "$c/Resources/"
 cp Media/*.mov Media/*.jpg Media/Logo.png "$c/Resources/Media/"
+cp Packs/*.jpg Packs/catalog.json "$c/Resources/Media/"
 mkdir -p "$cache"
 for arch in arm64 x86_64; do
   swiftc "${args[@]}" -target "$arch-apple-macos14.0" Screen.swift -emit-library -Xlinker -bundle -o "$cache/Screen.$arch"

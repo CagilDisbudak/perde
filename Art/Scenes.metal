@@ -171,6 +171,41 @@ kernel void render(texture2d<float,access::write> dst [[texture(0)]], constant f
  case 0: col=lake(p,arg.x,true);break;
  case 1: col=lake(p,arg.x,false);break;
  case 2: col=silk(p,arg.x);break;
+ case 4: col=lake(p,arg.x,true).gbr*float3(.6,1.,.97);break;
+ case 6: col=silk(float2(p.x,-p.y),arg.x).brg;break;
+ case 7: col=orbit(float2(-p.x,p.y),arg.x).bgr;break;
+ case 5: case 8: {
+   float t=arg.x;
+   bool city=arg.y>7.;
+   float3 sun=float3(1.,.85,.65);
+   float2 q=p-float2(.29,.085+.018*sin(t));
+   col=mix(float3(1.,.42,.48),float3(.16,.12,.44),smoothstep(-.08,.5,p.y));
+   col+=.28*exp(-4.*length(q));
+   col=mix(col,sun,1.-smoothstep(.126,.127,length(q)));
+   float cloud=fbm(p*float2(3,24)+float2(.18*cos(t),.09*sin(t)),4);
+   col=mix(col,float3(1.,.72,.69),.5*smoothstep(.57,.58,cloud));
+   for(int j=0;j<4;j++){
+     float x=p.x*float(24-4*j);
+     float y=.08-.103*j+(city ? .30*(hash(float2(floor(x),j))-.5) : .09*sin(4.*p.x+j)+.08*noise(float2(x*.34,j))-.19*exp(-5.*abs(p.x-.28)));
+     if(p.y<y){
+       col=mix(float3(.47,.22,.46),float3(.055,.04,.15),j/3.);
+       if(city){
+         float2 u=float2(x*5,p.y*87);
+         float a=hash(floor(u));
+         if(fract(u.x)<.48 && fract(u.y)<.58 && a>.76) col+=float3(.92,.52,.41)*(.6+.3*sin(t+35.*a));
+       }
+     }
+   }
+   if(!city){
+     float2 u=p*6+float2(-t,t)*.95492966;
+     float a=hash(floor(u)-6.*floor(u/6.));
+     float2 f=fract(u)-.5+.23*float2(cos(6*a+t),sin(9*a+t));
+     float b=t+20.*a;
+     float d=length(float2(dot(f,float2(cos(b),sin(b))),2.*dot(f,float2(-sin(b),cos(b)))));
+     col=mix(col,float3(1.,.76,.87),1.-smoothstep(.04,.052,d));
+   }
+   break;
+ }
  default: col=orbit(p,arg.x);break;
  }
  col*=1.-.176*dot(p,p);

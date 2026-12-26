@@ -15,8 +15,8 @@ import SwiftUI
     var beforeCheck: (() -> Void)?
     let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     var actionTitle: String {
-        if let pending { return "Perde \(pending) sürümüne güncelle…" }
-        return canCheck ? "Güncellemeleri denetle…" : "Denetleniyor…"
+        if let pending { return tr("Perde \(pending) sürümüne güncelle…","Update to Perde \(pending)…") }
+        return canCheck ? tr("Güncellemeleri denetle…","Check for updates…") : tr("Denetleniyor…","Checking…")
     }
 
     func start() {
@@ -58,26 +58,26 @@ struct UpdatePanel: View {
     @ObservedObject var updates: Updates
     let busy: Bool
     private var detail: String {
-        if let pending = updates.pending { return "Yeni sürüm hazır • Perde \(pending)" }
-        if !updates.canCheck { return "GitHub denetleniyor…" }
-        guard let date = updates.lastCheck else { return "Henüz denetlenmedi" }
+        if let pending = updates.pending { return tr("Yeni sürüm hazır • Perde \(pending)","Update available • Perde \(pending)") }
+        if !updates.canCheck { return tr("GitHub denetleniyor…","Checking GitHub…") }
+        guard let date = updates.lastCheck else { return tr("Henüz denetlenmedi","Never checked") }
         let format = Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "tr_TR"))
-        return "Son denetim • \(date.formatted(format))"
+        return tr("Son denetim • \(date.formatted(format))","Last checked • \(date.formatted(format))")
     }
     var body: some View {
-        Panel("Güncellemeler") {
+        Panel(tr("Güncellemeler","Updates")) {
             HStack(spacing: 14) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 46, height: 46)
                 Setting("Perde \(updates.version)", detail) {
                     Button(action: updates.check) {
-                        Label(updates.pending == nil ? "Şimdi denetle" : "Güncelle",
+                        Label(updates.pending == nil ? tr("Şimdi denetle","Check now") : tr("Güncelle","Update"),
                               systemImage: updates.pending == nil ? "arrow.clockwise" : "arrow.down.circle")
                     }.labelStyle(.titleAndIcon).buttonStyle(PerdeButton(primary: true))
                         .disabled(busy || !updates.canCheck)
                 }
             }
             Divider()
-            Setting("Güncellemeleri otomatik denetle", "Perde açıkken GitHub’ı günde bir kez kontrol eder. Kurulum için onayını bekler.") {
+            Setting(tr("Güncellemeleri otomatik denetle","Check automatically"), tr("Perde açıkken GitHub’ı günde bir kez kontrol eder. Kurulum için onayını bekler.","Checks GitHub daily while running. Installation requires confirmation.")) {
                 Toggle("Otomatik denetim", isOn: Binding(get: { updates.automatic }, set: updates.setAutomatic))
             }
         }

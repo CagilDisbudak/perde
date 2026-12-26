@@ -1,12 +1,21 @@
 # Perde
 
-Perde, macOS masaüstünde videoları döngüde oynatan Türkçe bir uygulamadır. Kendi MP4, MOV ve M4V dosyalarını ekleyebilir veya dört hazır 1080p videodan birini seçebilirsin.
+Perde, macOS masaüstünde videoları döngüde oynatan Türkçe ve İngilizce bir uygulamadır. Kendi MP4, MOV ve M4V dosyalarını ekleyebilir veya dört hazır 1080p videodan birini seçebilirsin.
 
-**[Perde 1.4.0’ı indir · macOS (30 MB)](https://github.com/CagilDisbudak/perde/raw/refs/heads/main/Dagitim/Perde-Mac.zip)** · [SHA-256](Dagitim/SHA256SUMS.txt) · [Kullanım kılavuzu](Kullanim.md)
+**[Perde 2.0.0 · DMG](https://github.com/CagilDisbudak/perde/raw/refs/heads/main/Dagitim/Perde.dmg)** · **[ZIP](https://github.com/CagilDisbudak/perde/raw/refs/heads/main/Dagitim/Perde-Mac.zip)** · [SHA-256](Dagitim/SHA256SUMS.txt) · [Kullanım kılavuzu](Kullanim.md)
 
-Eski sürüm çalışıyorsa önce Perde’den çık. ZIP dosyasını açıp **Perde.app** dosyasını Uygulamalar klasörüne taşı. Uygulama yerel olarak imzalandı. Apple noter onayı bulunmadığından macOS açılışı engelleyebilir.
+Eski sürüm çalışıyorsa önce Perde’den çık. DMG veya ZIP dosyasını açıp **Perde.app** dosyasını Uygulamalar klasörüne taşı. Uygulama yerel olarak imzalandı. Apple noter onayı bulunmadığından macOS açılışı engelleyebilir.
 
-## Perde 1.4.0
+## Perde 2.0
+
+- **Keşfet** ile beş ücretsiz [4K video](Packs) arasından seçim yap. Küçük resimler çevrimdışı kullanılabilir.
+- **Stüdyo** içinde video kırp, döngüyü ayarla, tasarımını paylaş ve ekran başına ayrı video seç. Haftalık koleksiyonlar, hava, gün ışığı ve sistem görünümü için kurallar ekle.
+- **Performans** bölümünde kaynak kare hızını koru veya 15, 24, 30, 60 FPS seç. Pil tasarrufunu, oyunlarda duraklatmayı ve HEVC dönüşümünü buradan yönet.
+- **Araçlar** içinden ayarlarını yedekle, kısayolları aç ve sürüm geçmişini incele. **Ayarlar → Dil / Language** ile arayüz dilini değiştir.
+
+<img src="Media/Kesfet.png" width="900" alt="Perde 4K duvar kâğıtları">
+
+## Geçişler ve kilit ekranı
 
 - Video hazır olana kadar Perde önizleme karesini gösterir. Masaüstleri arasında kısa süreli geçişlerde oynatma sürer.
 - **Kilit ekranı → Seçtiğim videoyu takip et** varsayılan olarak açıktır. Bu seçenek macOS ayarlarını tek başına değiştirmez. İlk kullanımda **Perde’yi kataloğa ekle** ile kurulumu onayla. Ardından sistemin özel ekran koruyucuları arasından **Perde • Seçili video** seçeneğini seç. macOS 26 ve 27’de bu özellik deneyseldir.

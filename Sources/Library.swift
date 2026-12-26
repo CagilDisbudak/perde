@@ -100,6 +100,7 @@ enum Scale: String, CaseIterable, Codable {
 }
 
 struct Preferences: Codable, Equatable {
+    var extra: Options?
     var custom: [Movie] = []
     var selected = "kuzey"
     var favorites: Set<String> = []
@@ -142,7 +143,8 @@ struct Preferences: Codable, Equatable {
         try JSONEncoder().encode(self).write(to: Storage.settings, options: .atomic)
     }
     func next(after current: String?, direction: Int = 1) -> Movie? {
-        let list = (custom + Movie.demos).filter {
+        let pool = custom + Movie.demos
+        let list = (today?.compactMap { id in pool.first { $0.id == id } } ?? pool).filter {
             (!favoritesOnly || favorites.contains($0.id)) && FileManager.default.fileExists(atPath: $0.url.path)
         }
         guard !list.isEmpty else { return nil }

@@ -6,7 +6,7 @@ extension Color {
     static let night = Color(red: 0.048, green: 0.059, blue: 0.083)
     static let rail = Color(red: 0.077, green: 0.092, blue: 0.122)
     static let tile = Color(red: 0.102, green: 0.121, blue: 0.158)
-    static let ice = Color(red: 0.51, green: 0.94, blue: 0.88)
+    static var ice: Color { Palette.accent }
     static let soft = Color(red: 0.63, green: 0.68, blue: 0.75)
     static let edge = Color.white.opacity(0.09)
 }
@@ -87,7 +87,7 @@ struct Hero: View {
                                 .system(size: 11, weight: .semibold)
                             )
                             .foregroundStyle(Color.ice)
-                            Text(app.active == movie ? (app.isPlaying ? "MASAÜSTÜNDE" : "BEKLEMEDE") : "ÖNİZLEME")
+                            Text(app.active == movie ? (app.isPlaying ? tr("MASAÜSTÜNDE","ON DESKTOP") : tr("BEKLEMEDE","PAUSED")) : tr("ÖNİZLEME","PREVIEW"))
                                 .font(.system(size: 10, weight: .bold)).tracking(1.2)
                         }.padding(.horizontal, 12).frame(height: 28).background(
                             .black.opacity(0.44), in: Capsule())
@@ -95,13 +95,13 @@ struct Hero: View {
                         let liked = app.prefs.favorites.contains(movie.id)
                         Disc(
                             symbol: liked ? "heart.fill" : "heart",
-                            title: liked ? "Favorilerden çıkar" : "Favorilere ekle", lit: liked
+                            title: liked ? tr("Favorilerden çıkar","Remove favorite") : tr("Favorilere ekle","Add favorite"), lit: liked
                         ) { app.like(movie) }
                         Disc(
                             symbol: app.previewRunning ? "pause.fill" : "play.fill",
-                            title: app.previewRunning ? "Önizlemeyi duraklat" : "Önizlemeyi oynat"
+                            title: app.previewRunning ? tr("Önizlemeyi duraklat","Pause preview") : tr("Önizlemeyi oynat","Play preview")
                         ) { app.previewRunning.toggle() }
-                        Disc(symbol: "arrow.up.left.and.arrow.down.right", title: "Büyük önizleme") {
+                        Disc(symbol: "arrow.up.left.and.arrow.down.right", title: tr("Büyük önizleme","Expand preview")) {
                             app.enlarged = true
                         }
                     }
@@ -119,15 +119,15 @@ struct Hero: View {
                         Button {
                             app.openLock(movie)
                         } label: {
-                            Label("Kilit ekranı", systemImage: "lock")
+                            Label(tr("Kilit ekranı","Lock screen"), systemImage: "lock")
                         }.buttonStyle(PerdeButton())
                         let inUse = app.active == movie
-                        if inUse { Disc(symbol: "stop.fill", title: "Masaüstünü kapat", action: app.stop) }
+                        if inUse { Disc(symbol: "stop.fill", title: tr("Masaüstünü kapat","Stop wallpaper"), action: app.stop) }
                         Button {
                             if inUse { app.pause() } else { app.use(movie) }
                         } label: {
                             Label(
-                                inUse ? (app.prefs.paused ? "Sürdür" : "Duraklat") : "Masaüstüne uygula",
+                                inUse ? (app.prefs.paused ? tr("Sürdür","Resume") : tr("Duraklat","Pause")) : tr("Masaüstüne uygula","Apply to desktop"),
                                 systemImage: inUse ? (app.prefs.paused ? "play.fill" : "pause.fill") : "display")
                         }.buttonStyle(PerdeButton(primary: true))
                     }.padding(.bottom, 10).padding(.horizontal, 8)
@@ -137,9 +137,9 @@ struct Hero: View {
                     HStack {
                         Spacer()
                         Disc(
-                            symbol: app.previewRunning ? "pause.fill" : "play.fill", title: "Oynat veya duraklat"
+                            symbol: app.previewRunning ? "pause.fill" : "play.fill", title: tr("Oynat veya duraklat","Play or pause")
                         ) { app.previewRunning.toggle() }
-                        Disc(symbol: "xmark", title: "Kapat") { app.enlarged = false }
+                        Disc(symbol: "xmark", title: tr("Kapat","Close")) { app.enlarged = false }
                     }.padding(22)
                     Spacer()
                 }
@@ -162,6 +162,9 @@ struct Card: View {
             } label: {
                 ZStack {
                     Poster(movie: movie)
+                    if hovering && app.previewing && !chosen {
+                        Film(movie:movie,playing:true,options:app.prefs,error:{ _ in }).allowsHitTesting(false)
+                    }
                     LinearGradient(
                         colors: [.black.opacity(0.22), .clear, .black.opacity(0.2), .black.opacity(0.92)],
                         startPoint: .top, endPoint: .bottom)
@@ -191,14 +194,14 @@ struct Card: View {
                     Image(systemName: liked ? "heart.fill" : "heart").font(.system(size: 13, weight: .medium))
                         .foregroundStyle(liked ? Color.ice : Color.white).frame(width: 28, height: 28)
                         .background(.black.opacity(0.38), in: Circle())
-                }.buttonStyle(.plain).help(liked ? "Favorilerden çıkar" : "Favorilere ekle")
+                }.buttonStyle(.plain).help(liked ? tr("Favorilerden çıkar","Remove favorite") : tr("Favorilere ekle","Add favorite"))
                 Spacer()
                 Menu {
                     actions
                 } label: {
                     Image(systemName: "ellipsis").frame(width: 22, height: 20)
                 }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Video seçenekleri")
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(tr("Video seçenekleri","Video options"))
             }.padding(10).padding(.bottom, 3).frame(maxWidth: .infinity, alignment: .trailing)
         }.aspectRatio(1.65, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 16))
             .overlay(
@@ -211,15 +214,15 @@ struct Card: View {
     }
     @ViewBuilder var actions: some View {
         Button("Önizle") { app.select(movie) }
-        Button("Masaüstüne uygula") { app.use(movie) }
-        Button("Kilit ekranında kullan…") { app.openLock(movie) }
-        Button(app.prefs.favorites.contains(movie.id) ? "Favorilerden çıkar" : "Favorilere ekle") {
+        Button(tr("Masaüstüne uygula","Apply to desktop")) { app.use(movie) }
+        Button(tr("Kilit ekranında kullan…","Use on lock screen…")) { app.openLock(movie) }
+        Button(app.prefs.favorites.contains(movie.id) ? tr("Favorilerden çıkar","Remove favorite") : tr("Favorilere ekle","Add favorite")) {
             app.like(movie)
         }
         Divider()
-        Button("Finder’da göster") { NSWorkspace.shared.activateFileViewerSelecting([movie.url]) }
+        Button(tr("Finder’da göster","Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([movie.url]) }
         if !movie.included {
-            Button("Kitaplıktan kaldır…", role: .destructive) { app.remove(movie) }.disabled(app.busy != nil)
+            Button(tr("Kitaplıktan kaldır…","Remove from library…"), role: .destructive) { app.remove(movie) }.disabled(app.busy != nil)
         }
     }
 }
@@ -236,21 +239,21 @@ struct LibraryPage: View {
                 ).foregroundStyle(Color.ice)
                 Text(
                     !app.query.isEmpty
-                        ? "Eşleşen video yok" : app.page == .hearts ? "Henüz favorin yok" : "İlk videonu ekle"
+                        ? tr("Eşleşen video yok","No matches") : app.page == .hearts ? tr("Henüz favorin yok","No favorites yet") : tr("İlk videonu ekle","Add your first video")
                 ).font(.title2.bold())
                 Text(
                     !app.query.isEmpty
-                        ? "Başka bir adla aramayı dene."
+                        ? tr("Başka bir adla aramayı dene.","Try a different name.")
                         : app.page == .hearts
-                            ? "Videoların üzerindeki kalbe tıklayarak buraya ekleyebilirsin."
-                            : "MP4, MOV veya M4V dosyalarını bu pencereye bırak."
+                            ? tr("Videoların üzerindeki kalbe tıklayarak buraya ekleyebilirsin.","Click a heart to add videos here.")
+                            : tr("MP4, MOV veya M4V dosyalarını bu pencereye bırak.","Drop MP4, MOV or M4V files into this window.")
                 ).foregroundStyle(Color.soft)
                 if !app.query.isEmpty {
-                    Button("Aramayı temizle") { app.query = "" }.buttonStyle(PerdeButton())
+                    Button(tr("Aramayı temizle","Clear search")) { app.query = "" }.buttonStyle(PerdeButton())
                 } else if app.page == .mine {
-                    Button("Video ekle", action: app.choose).buttonStyle(PerdeButton(primary: true))
+                    Button(tr("Video ekle","Add video"), action: app.choose).buttonStyle(PerdeButton(primary: true))
                 } else {
-                    Button("Tüm videolar") { app.page = .library }.buttonStyle(PerdeButton())
+                    Button(tr("Tüm videolar","All videos")) { app.page = .library }.buttonStyle(PerdeButton())
                 }
             }.frame(maxWidth: .infinity, minHeight: height * 0.65)
         } else {

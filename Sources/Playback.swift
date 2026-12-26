@@ -3,6 +3,14 @@ import IOKit.ps
 import SwiftUI
 
 @MainActor final class FilmView: NSView {
+    let motion = Motion()
+    private var look = Look()
+    func moveVideo(_ t: CGAffineTransform) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        surface.setAffineTransform(t)
+        CATransaction.commit()
+    }
     private let player = AVQueuePlayer()
     private var loop: AVPlayerLooper?
     private var observer: NSKeyValueObservation?
@@ -46,7 +54,8 @@ import SwiftUI
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         cover.frame = bounds
-        surface.frame = bounds
+        surface.bounds = bounds
+        surface.position = CGPoint(x:bounds.midX,y:bounds.midY)
         shade.frame = bounds
         CATransaction.commit()
     }
@@ -58,14 +67,31 @@ import SwiftUI
         CATransaction.commit()
     }
     func configure(_ url: URL, scale: Scale, rate: Double, dim: Double, volume: Double, playing: Bool,
-                   temporarilyCovered: Bool = false) {
-        if source != url {
+                   temporarilyCovered: Bool = false, look: Look = Look(), duration: Double = 0) {
+        if source != url || self.look != look {
+            let previous = cover.contents
+            let changing = source != nil && source != url && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            self.look = look
             stop()
             source = url
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             let poster = url.deletingPathExtension().appendingPathExtension("jpg")
             cover.contents = NSImage(contentsOf: poster)?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+            if changing, let previous {
+                let fade = CALayer()
+                fade.frame = bounds
+                fade.contents = previous
+                fade.contentsGravity = cover.contentsGravity
+                layer?.insertSublayer(fade,below:shade)
+                let animation = CABasicAnimation(keyPath:"opacity")
+                animation.fromValue = 1
+                animation.toValue = 0
+                animation.duration = 0.48
+                fade.opacity = 0
+                fade.add(animation,forKey:"blend")
+                DispatchQueue.main.asyncAfter(deadline:.now()+0.5) { fade.removeFromSuperlayer() }
+            }
             surface.player = player
             CATransaction.commit()
             readiness = surface.observe(\.isReadyForDisplay, options: [.initial, .new]) { [weak self] _, _ in
@@ -75,7 +101,10 @@ import SwiftUI
                 }
             }
             let item = AVPlayerItem(url: url)
-            let looper = AVPlayerLooper(player: player, templateItem: item)
+            item.videoComposition = look.composition(item.asset)
+            let looper = duration > 0 && (look.start > 0 || look.end > 0)
+                ? AVPlayerLooper(player:player,templateItem:item,timeRange:look.range(duration))
+                : AVPlayerLooper(player:player,templateItem:item)
             loop = looper
             observer = looper.observe(\.status, options: [.initial, .new]) { [weak self] loop, _ in
                 guard loop.status == .failed else { return }
@@ -160,7 +189,7 @@ struct Film: NSViewRepresentable {
     func updateNSView(_ view: FilmView, context: Context) {
         view.failure = error
         view.configure(
-            movie.url, scale: options.scale, rate: options.rate, dim: options.dim, volume: 0, playing: playing)
+            movie.url, scale: options.scale, rate: options.rate, dim: options.dim, volume: 0, playing: playing, look:options.look(movie), duration:movie.length)
     }
     static func dismantleNSView(_ view: FilmView, coordinator: ()) { view.stop() }
 }
@@ -201,6 +230,7 @@ final class BackgroundWindow: NSWindow {
         setFrame(screen.frame, display: true)
     }
     func dispose() {
+        film.motion.configure(film,Decor(),playing:false)
         film.stop()
         orderOut(nil)
         close()
@@ -208,6 +238,7 @@ final class BackgroundWindow: NSWindow {
 }
 
 @MainActor final class Desktop {
+    var music: AVAudioPlayer?
     private weak var audioWindow: BackgroundWindow?
     private(set) var windows: [String: BackgroundWindow] = [:]
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
@@ -233,6 +264,12 @@ final class BackgroundWindow: NSWindow {
         observers.append((center, center.addObserver(forName: name, object: nil, queue: .main, using: handler)))
     }
     func observe() {
+        observe(NSWorkspace.shared.notificationCenter,name:NSWorkspace.didActivateApplicationNotification) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, !self.windows.isEmpty else { return }
+                self.onEvent?()
+            }
+        }
         let space = NSWorkspace.shared.notificationCenter
         for name in [
             NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification,
@@ -295,6 +332,7 @@ final class BackgroundWindow: NSWindow {
         }
     }
     func stop() {
+        music?.pause()
         observesVisibility = false
         audioWindow = nil
         windows.values.forEach { $0.dispose() }
@@ -310,10 +348,13 @@ final class BackgroundWindow: NSWindow {
     }
     var sleeping: Bool { asleep || inactive || locked }
     func pauseReason(_ prefs: Preferences) -> String? {
-        if prefs.paused { return "Duraklatıldı" }
-        if sleeping { return "Ekran kapalı veya kilitli" }
-        if prefs.lowPower && ProcessInfo.processInfo.isLowPowerModeEnabled { return "Düşük güç modu" }
-        if prefs.pauseBattery && Self.usingBattery { return "Pille çalışıyor" }
+        if prefs.paused { return tr("Duraklatıldı","Paused") }
+        if prefs.plus.games, let url = NSWorkspace.shared.frontmostApplication?.bundleURL,
+           let category = Bundle(url:url)?.object(forInfoDictionaryKey:"LSApplicationCategoryType") as? String,
+           category.contains("games") { return tr("Oyun açık","Game active") }
+        if sleeping { return tr("Ekran kapalı veya kilitli","Asleep or locked") }
+        if prefs.lowPower && ProcessInfo.processInfo.isLowPowerModeEnabled { return tr("Düşük güç modu","Low Power Mode") }
+        if prefs.pauseBattery && Self.usingBattery { return tr("Pille çalışıyor","On battery") }
         return nil
     }
     @discardableResult
@@ -329,8 +370,9 @@ final class BackgroundWindow: NSWindow {
         for id in Array(windows.keys) where !ids.contains(id) {
             windows.removeValue(forKey: id)?.dispose()
         }
-        guard !screens.isEmpty else { return "Ekran bağlı değil" }
+        guard !screens.isEmpty else { music?.pause(); return tr("Ekran bağlı değil","Display disconnected") }
         let reason = pauseReason(prefs)
+        let saving = prefs.plus.economy && Self.usingBattery
         var sound = true
         var visible = false
         for screen in screens {
@@ -346,10 +388,13 @@ final class BackgroundWindow: NSWindow {
             }
             let play = !prefs.pauseHidden || window.occlusionState.contains(.visible)
             visible = visible || play
+            let movie = prefs.onScreen(key,fallback:movie)
+            window.film.motion.music = music
+            window.film.motion.configure(window.film,saving ? Decor(clock:prefs.plus.decor.clock) : prefs.plus.decor,playing:play && reason == nil)
             window.film.configure(
                 movie.url, scale: prefs.scale, rate: prefs.rate, dim: prefs.dim,
                 volume: sound && play ? prefs.volume : 0, playing: play && reason == nil,
-                temporarilyCovered: !play && reason == nil)
+                temporarilyCovered: !play && reason == nil, look:prefs.look(movie,saving:saving),duration:movie.length)
             if !window.isVisible {
                 window.contentView?.layoutSubtreeIfNeeded()
                 window.orderFrontRegardless()
@@ -359,6 +404,9 @@ final class BackgroundWindow: NSWindow {
                 sound = false
             }
         }
-        return reason ?? (visible ? nil : "Masaüstü görünmüyor")
+        if visible && reason == nil && prefs.plus.decor.pulse && !saving {
+            if music?.isPlaying == false { music?.play() }
+        } else { music?.pause() }
+        return reason ?? (visible ? nil : tr("Masaüstü görünmüyor","Desktop hidden"))
     }
 }
